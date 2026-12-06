@@ -5,7 +5,7 @@
 > with real users. It is generated from the shipped app data by `scripts/generate-review-pack.mjs`,
 > so the quantities and cautions below are exactly what users see.
 
-Generated: 2026-12-06 · Preparations and practices: 13 · Ingredients: 15 · Symptoms: 19
+Generated: 2026-12-06 · Preparations and practices: 14 · Ingredients: 15 · Symptoms: 19
 
 ## 1. What is being reviewed
 
@@ -39,6 +39,7 @@ What the reviewer is asked to confirm, in order of importance:
 | 11 | Mint & lemon cool-water | drink | 3 min | no explicit gate | Nasal discomfort, Mild cold symptoms, Sneezing |
 | 12 | Warm salt-water gargle | practice | 2 min | 6+ years | Sore throat, Mild cold symptoms |
 | 13 | Plain water, sipped slowly | practice | 1 min | no explicit gate | * |
+| 14 | Plain, soft comfort food | food | 10–15 min | no explicit gate | Mild digestive discomfort, Bloating, Indigestion, Mild nausea |
 
 ## 3. Preparation detail
 
@@ -516,6 +517,42 @@ What the reviewer is asked to confirm, in order of importance:
 - Medicines: No expected interaction. If a medicine must be taken with a specific amount of water, follow the label.
 
 **Why the app may suggest it:** A general hydration and comfort step. It needs nothing from your kitchen list, so it is available in every non-emergency situation.
+
+**Reviewer notes:** ______________________________________________
+
+### 3.14 Plain, soft comfort food
+
+- **ID:** `plain-comfort-food` · **Type:** food · **Time:** 10–15 min
+- **Listed for:** Mild digestive discomfort, Bloating, Indigestion, Mild nausea
+- **Evidence basis:** NHS indigestion guidance recommends smaller, plain meals eaten slowly, avoiding rich, spicy or fatty food, and staying upright after eating. MedlinePlus bland-diet guidance lists soft, non-spicy, low-fibre foods as suitable when the stomach is unsettled. Neither source claims a bland meal treats the underlying cause.
+- **What is unproven:** No specific bland food has been shown to treat or shorten an episode of indigestion or nausea. The comfort is from eating a small, familiar, non-irritating amount rather than from any medicinal effect.
+- **Source:** NHS — Indigestion — https://www.nhs.uk/conditions/indigestion (product review date 2026-12-06)
+
+**Ingredients and quantities (exactly as displayed)**
+
+- A small bowl of plain, soft food — for example plain rice, a simple gruel or congee-style comfort food, or plain toast or biscuits for mild nausea.
+- Make it with water or a suitable thin liquid; keep it plain and unsalted or very lightly salted.
+
+**Preparation instructions (exactly as displayed)**
+
+1. Choose a plain, soft food you already know suits you — plain rice, a simple gruel or congee-style comfort food, or plain toast or biscuits for mild nausea.
+2. Make it with water or a suitable thin liquid, and keep it plain — no strong spices, no rich or fatty additions.
+3. Eat a small amount slowly, and stop when you feel full or uncomfortable.
+
+**Serving / use:** Eat a small portion while it is warm or at room temperature. Serve it comfortably warm, never hot, and stop if it does not feel agreeable. There is no set amount; a few spoonfuls or one small piece is enough if it feels agreeable.
+
+**Stated limitations:** It does not treat an infection, ulcer, food poisoning, appendicitis, or any condition needing medical assessment. Severe, one-sided or worsening abdominal pain, repeated vomiting or fever needs a clinician, not a bland meal.
+
+**Cautions shown to the user**
+
+- General safety: Do not use this to delay care for severe or persistent abdominal pain, vomiting that will not stop, blood in vomit or stool, or fever. If pregnant, taking medicines or living with a digestive condition, ask a clinician before relying on any home food idea.
+- Who should avoid it: Avoid rich, spicy, fried or fatty food, heavy meals, alcohol, and anything you know irritates your stomach. If even plain food makes you feel worse, stop and seek advice.
+- Allergy: Plain rice, toast and biscuits can each carry allergens — check for wheat, gluten or other allergens on the label if you have a known allergy. Prepare it with a liquid you know suits you.
+- Age: A small amount of plain, soft food may suit older children who can eat it safely. Babies under 12 months should have only breast milk or formula plus their usual foods — do not give honey under 12 months.
+- Pregnancy and breastfeeding: Small amounts of plain, familiar food are generally fine in pregnancy. Avoid unpasteurised or undercooked ingredients, and ask your clinician if you have been advised to limit certain foods.
+- Medicines: Plain food is unlikely to interact with medicines, but some medicines must be taken with or without food — follow the label or ask a pharmacist if you are unsure.
+
+**Why the app may suggest it:** A general food-format comfort option for mild digestive discomfort or mild nausea when nothing stronger is suitable.
 
 **Reviewer notes:** ______________________________________________
 

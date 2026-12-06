@@ -57,13 +57,13 @@ pitches.
 
 ## Kitchen library
 
-Seven traditional preparations live in `src/lib/wellness-engine.ts`: ginger and lemon, tulsi and ginger, cumin and ajwain, turmeric milk, honey and lemon, tulsi with honey, and pepper with turmeric milk. Each carries ingredients, amounts, traditional context, preparation steps, serving guidance, limitations, cautions, allergy notes, pregnancy and age notes, and medicine-interaction notes.
+Fourteen traditional preparations and practices live in `src/lib/wellness-engine.ts`: warm ginger & lemon sipper, tulsi & ginger infusion, cumin & ajwain water, warm turmeric milk, honey & lemon drink, tulsi leaf infusion with honey, pepper & turmeric milk, fennel & mint after-meal sip, coriander & cumin water, cardamom & cinnamon milk, mint & lemon cooler, warm salt-water gargle, plain water sipped slowly, and plain soft comfort food. Each carries ingredients, amounts, traditional context, preparation steps, serving guidance, limitations, cautions, allergy notes, pregnancy and age notes, and medicine-interaction notes.
 
 Honey is never offered for a child under 12 months.
 
 ## Explore Your Kitchen
 
-`src/lib/ingredient-library.ts` documents nine everyday ingredients across twelve dimensions:
+`src/lib/ingredient-library.ts` documents fifteen everyday ingredients across twelve dimensions:
 household uses, traditional Indian context, ordinary food preparation, storage, cautions, allergy,
 age, pregnancy and breastfeeding, medication precautions, and the preparations that use them.
 Ingredients are grouped into herbs and leaves, spices, fruits, dairy and alternatives, sweeteners,
@@ -147,4 +147,4 @@ reconnect) is the planned approach, and is listed in the product budget.
 
 ## Known prototype limits
 
-This is a demo, not a medical product. Its local matching is intentionally small and does not attempt complete interaction checking, clinical triage, account security, cloud syncing or medical-record storage. Most of the thirteen preparations are warm drinks; two are practices (a salt-water gargle and plain-water hydration). Content is hand-written and has not been reviewed by a clinician, pharmacist or regulatory professional, and no user pilot has been run. The assistant is a deterministic local guide, not a generative model. A production version requires privacy, security, regulatory, clinical and accessibility review.
+This is a demo, not a medical product. Its local matching is intentionally small and does not attempt complete interaction checking, clinical triage, account security, cloud syncing or medical-record storage. Of the fourteen preparations and practices, most are warm drinks; three are non-drink practices (a salt-water gargle, plain-water hydration, and plain soft comfort food). Content is hand-written and has not been reviewed by a clinician, pharmacist or regulatory professional, and no user pilot has been run. The assistant is a deterministic local guide, not a generative model. A production version requires privacy, security, regulatory, clinical and accessibility review.

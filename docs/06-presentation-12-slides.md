@@ -64,8 +64,8 @@ cite this document.
 
 **Headline:** A safety-first kitchen companion.
 **On slide:**
-- Explore 9 everyday ingredients.
-- 7 guided traditional preparations.
+- Explore 15 everyday ingredients.
+- 14 guided traditional preparations and practices.
 - A rules engine that can withhold.
 - Traditional use, food practice and evidence kept separate.
 - Free, local-first, no account required.

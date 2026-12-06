@@ -29,7 +29,7 @@ here is written to be honest about what exists today and what is still planned.
 - The app is live, built from this repository, and deployable as a static site.
 - The safety engine routes emergency warning signs and headache red flags to urgent guidance and
   withholds preparations for severe or prolonged symptoms, allergies and infant honey risk.
-- Fifteen ingredients are documented across twelve dimensions; thirteen preparations and practices have full guidance.
+- Fifteen ingredients are documented across twelve dimensions; fourteen preparations and practices have full guidance.
 - The recommendation engine has a verified no-empty-result guarantee: 27,360 questionnaire journeys were tested and every one returned either a preparation or Immediate Comfort & Care guidance.
 - Ingredient discovery shows what is ready and what is one ingredient away.
 - Knowledge is labelled: traditional use, food and comfort, general wellness.

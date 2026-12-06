@@ -619,7 +619,7 @@ const GUIDES: Record<string, RecipeGuide> = {
     ],
   },
 
-  'hydration-comfort': {
+    'hydration-comfort': {
     summary: 'Plain water, sipped slowly. The simplest comfort measure in any kitchen.',
     prepTips: {
       water: prepTip('water'),
@@ -660,9 +660,56 @@ const GUIDES: Record<string, RecipeGuide> = {
       'What if I cannot keep fluids down?',
     ],
   },
+  'plain-comfort-food': {
+    summary: 'A small amount of plain, soft, unsalted food — for example plain rice, simple gruel, or plain toast or biscuits for mild nausea. Comfort and nourishment only.',
+    prepTips: {
+      rice: prepTip('rice'),
+    },
+    glossary: {
+      'plain food': 'Food with no strong spice, rich sauce, fat or strong flavour added — just the basic ingredient and a little water or a suitable liquid.',
+      'small portion': 'A few spoonfuls, or one small piece — enough to feel comfortable, not a full meal.',
+      'soft': 'Easy to break apart with a fork or spoon and easy to swallow; not hard, crunchy or tough.',
+      cup: CUP_TEXT,
+    },
+    stepExplanations: [
+      'Choose a plain, soft food you already know suits you — plain rice, a simple gruel or congee-style comfort food, or plain toast or biscuits for mild nausea.',
+      'Make it with water or a suitable thin liquid, and keep it plain: no strong spices, no rich or fatty additions.',
+      'Eat a small amount slowly, and stop as soon as you feel full or uncomfortable.',
+    ],
+    stepTerms: [['plain food'], ['small portion'], ['soft']],
+    timing: 'There is no exact cooking time here because the preparation is chosen by what you already have at home. Make it gently and serve it warm or at room temperature.',
+    faqs: [
+      {
+        triggers: ['rice', 'roti', 'bread', 'toast', 'biscuit', 'eat'],
+        answer: 'Plain rice, simple gruel, plain toast or plain biscuits are all reasonable options if they suit you. Choose one you know you can eat comfortably, and keep it plain.',
+      },
+      {
+        triggers: ['spice', 'masala', 'oil', 'ghee', 'salt', 'seasoning'],
+        answer: 'Keep this preparation plain. Strong spices, oil, ghee and heavy salt can irritate a sensitive stomach, so leave them out while you feel unwell.',
+      },
+      {
+        triggers: ['how much', 'portion', 'full meal', 'eat it all'],
+        answer: 'Keep it to a small amount. A few spoonfuls or one small piece is enough to test whether it feels agreeable — stop when you feel full or uncomfortable.',
+      },
+      {
+        triggers: ['stomach pain', 'abdominal', 'belly', 'cramp', 'appendicitis'],
+        answer: 'A bland meal is only comfort for mild, occasional stomach discomfort. Severe, one-sided, persistent or worsening pain, repeated vomiting, blood, or fever needs a clinician — do not use food to delay that.',
+      },
+      {
+        triggers: ['milk', 'dairy', 'lactose', 'allergy'],
+        answer: 'This preparation itself has no milk, but check the labels of any rice, bread, toast or biscuits you use for wheat, gluten or other allergens if you have a known allergy.',
+      },
+    ],
+    suggestedQuestions: [
+      'What can I eat when my stomach feels upset?',
+      'Should I keep it plain?',
+      'How much should I eat?',
+      'Is this safe for my child?',
+    ],
+  },
 };
-
 export function getRecipeGuide(id?: string): RecipeGuide | undefined {
   return id ? GUIDES[id] : undefined;
 }
+
 

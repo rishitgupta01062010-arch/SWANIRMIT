@@ -47,7 +47,7 @@
 
 | Milestone | Success measure |
 | --- | --- |
-| Independent safety review of all thirteen preparations and practices | Signed review log, zero unresolved critical findings |
+| Independent safety review of all fourteen preparations and practices | Signed review log, zero unresolved critical findings |
 | Ingredient evidence briefs (9) | Each brief lists sources and separates tradition from evidence |
 | Institution pilot kit | Facilitator guide, consent form, pre/post survey, printable cards |
 | Accessibility pass | Screen-reader labels, 44px touch targets, contrast check, larger-text option |
@@ -82,7 +82,7 @@ one reviewed second language.
 | 20 institution conversations, 5 pilots | 5 signed programmes (paid or sponsored) |
 | 10 community sessions | 250+ first-time users reached |
 | Second and third language scoping | Reviewed glossary and translator engaged; no unreviewed release |
-| Content library expanded | 12 ingredients and 9 preparations, all reviewed |
+| Content library expanded | 18 ingredients and 18 preparations, all reviewed |
 | Sustainability | Programme revenue covers hosting and review costs for the following year |
 | Public reporting | A short annual report with users, completions, failures and spend |
 

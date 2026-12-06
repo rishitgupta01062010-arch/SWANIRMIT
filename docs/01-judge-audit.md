@@ -6,7 +6,7 @@
 ## How this audit was done
 
 This assessment is based on the working build in this repository: a deterministic rules engine,
-thirteen preparation and practice guides, fifteen library ingredients, a three-level Immediate Comfort & Care layer, a local assistant, local storage and a static
+fourteen preparation and practice guides, fifteen library ingredients, a three-level Immediate Comfort & Care layer, a local assistant, local storage and a static
 web deployment. It is written from the perspective of a mixed panel — education officials,
 founders, technology reviewers, social-impact evaluators, investors and public-health reviewers.
 
@@ -35,7 +35,7 @@ of inventing it.
 - "Ingredient matching plus a rules engine is not technically novel." That is fair. The
   defensible innovation is the *responsible knowledge design* and the refusal behaviour, not an
   algorithm.
-- Thirteen preparations and practices is still a small library. The depth is in the guidance, the evidence labelling and the no-empty-result coverage, not the count.
+- Fourteen preparations and practices is still a small library. The depth is in the guidance, the evidence labelling and the no-empty-result coverage, not the count.
 
 **Verdict:** strong product judgement, modest technical novelty. Present it as responsible
 innovation, not an AI breakthrough.

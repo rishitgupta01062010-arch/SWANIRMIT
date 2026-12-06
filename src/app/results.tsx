@@ -282,6 +282,36 @@ export default function ResultsScreen() {
             {result.generalGuidance.map((item) => <Bullet key={item}>{item}</Bullet>)}
           </Card>
 
+          {!urgent && result.care.warningSigns.length ? (
+            <Card style={styles.whenToSeekCard}>
+              <Text style={styles.cardTitle}>When and how to seek professional help</Text>
+              <Text style={styles.whenToSeekIntro}>
+                {result.level === 'B'
+                  ? 'A kitchen preparation is not the right next step here. Arrange a clinical assessment as described above, and get help sooner if you notice any of these.'
+                  : 'Most mild discomfort settles with rest and comfort. Get help sooner if you notice any of these, or if you are worried.'}
+              </Text>
+              <View style={styles.whenToSeekRow}>
+                <View style={styles.whenBlock}>
+                  <Text style={styles.miniLabel}>GET HELP SOONER IF YOU NOTICE</Text>
+                  {result.care.warningSigns.map((item) => (
+                    <View key={item} style={styles.whenBullet}><Text style={styles.whenBulletText}>• {item}</Text></View>
+                  ))}
+                </View>
+                <View style={styles.whenBlock}>
+                  <Text style={styles.miniLabel}>HOW TO ARRANGE CARE</Text>
+                  {result.care.careArrangement.slice(0, 3).map((item) => (
+                    <View key={item} style={styles.whenBullet}><Text style={styles.whenBulletText}>• {item}</Text></View>
+                  ))}
+                </View>
+              </View>
+              {result.level === 'B' ? (
+                <Text style={styles.whenToSeekNote}>
+                  If you cannot tell whether it is urgent, contact a clinician or pharmacist advice line now and describe what you feel — do not wait to see which list it belongs to.
+                </Text>
+              ) : null}
+            </Card>
+          ) : null}
+
           <Card style={styles.rulesCard}>
             <Text style={styles.cardTitle}>How this match was made</Text>
             {result.rules.map((rule) => <Text key={rule} style={styles.ruleText}>• {rule}</Text>)}
@@ -369,6 +399,13 @@ const styles = StyleSheet.create({
   ingredientChip: { minHeight: 38, justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 13, borderRadius: radius.pill, backgroundColor: palette.cream, borderWidth: 1, borderColor: palette.line },
   ingredientChipText: { color: palette.forestDark, fontFamily: font, fontSize: 13, fontWeight: '700' },
   guidance: { gap: 12, backgroundColor: palette.surfaceMuted },
+  whenToSeekCard: { gap: 11, backgroundColor: palette.amberSoft, borderColor: 'rgba(143,90,22,0.28)' },
+  whenToSeekIntro: { color: palette.text, fontFamily: font, fontSize: 13.5, lineHeight: 20, marginBottom: 4 },
+  whenToSeekRow: { flexDirection: 'row', gap: 14 },
+  whenBlock: { flex: 1, gap: 6 },
+  whenBullet: { paddingVertical: 3, paddingHorizontal: 4 },
+  whenBulletText: { color: palette.text, fontFamily: font, fontSize: 12.5, lineHeight: 18 },
+  whenToSeekNote: { color: palette.amber, fontFamily: font, fontSize: 11.5, lineHeight: 16, fontStyle: 'italic', marginTop: 2 },
   emptyTitle: { color: palette.text, fontSize: 18, fontFamily: displayFont, fontWeight: '700' },
   footnote: { color: palette.textMuted, fontFamily: font, fontSize: 11.5, lineHeight: 17, fontStyle: 'italic' },
   pressed: { opacity: 0.72 },

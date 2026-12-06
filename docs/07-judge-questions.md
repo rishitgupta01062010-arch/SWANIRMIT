@@ -125,7 +125,7 @@ situation where a preparation is withheld, and satisfaction. Denominators are al
 
 ### 20. What are the current limitations?
 
-Thirteen preparations and practices, mostly drinks. Fifteen library ingredients. English only. No clinical review, no
+Fourteen preparations and practices, mostly drinks. Fifteen library ingredients. English only. No clinical review, no
 automated test suite in the repo, no native iOS/Android build tested, no user pilot, no revenue.
 The assistant is deterministic, not generative AI.
 

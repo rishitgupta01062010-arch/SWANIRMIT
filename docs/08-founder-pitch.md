@@ -72,7 +72,7 @@
 
 **[1:40–2:20] The product, honestly**
 
-> We have fifteen ingredients documented across twelve dimensions, thirteen guided preparations and practices, a
+> We have fifteen ingredients documented across twelve dimensions, fourteen guided preparations and practices, a
 > kitchen discovery view that shows what is ready and what is one ingredient away, and a local
 > assistant that explains measurements and cooking terms.
 >
