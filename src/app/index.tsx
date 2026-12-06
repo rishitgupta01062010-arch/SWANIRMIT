@@ -1,98 +1,69 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Card, PrimaryButton, SafetyNote, Screen, SwanLogo, TextButton } from '@/components/app-ui';
+import { displayFont, font, palette, radius } from '@/constants/design';
+import { useApp } from '@/context/app-context';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function WelcomeScreen() {
+  const { profile, ready } = useApp();
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Screen contentStyle={styles.content}>
+      <View style={styles.top}>
+        <SwanLogo size={188} style={styles.heroLogo} />
+      </View>
+      <View style={styles.hero}>
+        <Text style={styles.tagline}>MADE AT HOME, CRAFTED WITH PURPOSE!</Text>
+        <Text style={styles.title}>Gentle wellness,{'\n'}from your own kitchen.</Text>
+        <Text style={styles.copy}>
+          SWANIRMIT helps you explore simple, traditional, kitchen-based preparations using ingredients you may already have at home — with clear, honest safety guidance.
+        </Text>
+        <View style={styles.leafRow}>
+          <View style={styles.rule} />
+          <Text style={styles.leafMark}>🌿</Text>
+          <View style={styles.rule} />
+        </View>
+      </View>
+      <Card style={styles.promise}>
+        <Text style={styles.promiseTitle}>What we promise</Text>
+        <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Warning signs always come first</Text></View>
+        <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Ordinary ingredients, ordinary amounts</Text></View>
+        <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Your details stay on this device</Text></View>
+        <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>No diagnosis, no medicine, no dosage advice</Text></View>
+      </Card>
+      <View style={styles.actions}>
+        {profile && ready ? (
+          <PrimaryButton label="Continue to my kitchen" onPress={() => router.replace('/home')} />
+        ) : (
+          <>
+            <PrimaryButton label="Create demo profile" onPress={() => router.push('/auth?mode=signup')} />
+            <PrimaryButton label="Log in to demo" tone="light" onPress={() => router.push('/auth?mode=login')} />
+          </>
+        )}
+      </View>
+      <SafetyNote kind="warning">
+        SWANIRMIT offers general wellness information about traditional home preparations. It is not a doctor, does not diagnose, and does not replace medical care.
+      </SafetyNote>
+      {!profile && <TextButton label="How SWANIRMIT works" onPress={() => router.push('/auth?mode=signup')} />}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  content: { justifyContent: 'space-between', flexGrow: 1, paddingBottom: 28, gap: 16 },
+  top: { alignItems: 'center', paddingTop: 4 },
+  heroLogo: { backgroundColor: palette.background },
+  hero: { gap: 12, alignItems: 'center' },
+  tagline: { color: palette.brown, fontFamily: font, letterSpacing: 1.6, fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  title: { color: palette.forestDark, fontFamily: displayFont, fontSize: 36, lineHeight: 42, letterSpacing: -0.6, fontWeight: '700', textAlign: 'center' },
+  copy: { color: palette.textMuted, fontSize: 15, lineHeight: 23, fontFamily: font, maxWidth: 480, textAlign: 'center' },
+  leafRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 2 },
+  rule: { width: 46, height: 1, backgroundColor: palette.sageDeep },
+  leafMark: { fontSize: 14, color: palette.leaf },
+  promise: { gap: 11, paddingVertical: 18, backgroundColor: palette.surface },
+  promiseTitle: { color: palette.forestDark, fontSize: 16, fontFamily: displayFont, fontWeight: '700', marginBottom: 1 },
+  promiseRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  promiseIcon: { color: palette.leaf, fontSize: 13, fontWeight: '900' },
+  promiseText: { color: palette.textMuted, fontFamily: font, fontSize: 14, lineHeight: 20, flex: 1 },
+  actions: { gap: 10, borderRadius: radius.medium },
 });
