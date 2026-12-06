@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { font, palette } from '@/constants/design';
 const icons: Record<string, string> = { home: '⌂', inventory: '▦', history: '◷', profile: '◌' };
 export default function MainTabs() {
-  return <Tabs screenOptions={({ route }) => ({ headerShown: false, tabBarActiveTintColor: palette.forest, tabBarInactiveTintColor: '#859189', tabBarStyle: styles.bar, tabBarLabelStyle: styles.label, tabBarIcon: ({ color }) => <Text style={[styles.icon, { color }]}>{icons[route.name] ?? '•'}</Text> })}>
+  return <Tabs screenOptions={({ route }) => ({ headerShown: false, tabBarActiveTintColor: palette.forest, tabBarInactiveTintColor: palette.textSoft, tabBarStyle: styles.bar, tabBarLabelStyle: styles.label, tabBarIcon: ({ color }) => <Text style={[styles.icon, { color }]}>{icons[route.name] ?? '•'}</Text> })}>
     <Tabs.Screen name="home" options={{ title: 'Home' }} /><Tabs.Screen name="inventory" options={{ title: 'Kitchen' }} /><Tabs.Screen name="history" options={{ title: 'History' }} /><Tabs.Screen name="profile" options={{ title: 'Profile' }} />
   </Tabs>;
 }

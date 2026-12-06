@@ -79,7 +79,7 @@ export default function QuestionnaireScreen() {
           <Text style={styles.title}>What are you noticing?</Text>
           <Text style={styles.copy}>Choose all that apply. This is not a diagnosis, and everyday complaints are welcome here.</Text>
           <Card style={styles.options}>{SYMPTOMS.map((item) => <Option key={item} label={item} selected={data.symptoms.includes(item)} onPress={() => toggleList('symptoms', item)} />)}</Card>
-          {!canAdvance ? <Text style={styles.validation}>Please choose at least one symptom to continue.</Text> : null}
+          {!canAdvance ? <Text accessibilityLiveRegion="polite" style={styles.validation}>Please choose at least one symptom to continue.</Text> : null}
         </View>
       ) : null}
 
@@ -102,11 +102,18 @@ export default function QuestionnaireScreen() {
           <Text style={styles.copy}>This helps us add a careful prompt to check with a clinician or pharmacist when appropriate.</Text>
           <Card style={styles.textCard}>
             <Text style={styles.fieldLabel}>Existing conditions (optional)</Text>
-            <TextInput value={data.conditions} onChangeText={(conditions) => setData({ ...data, conditions })} placeholder="e.g. asthma, diabetes, digestive condition" placeholderTextColor="#9AA791" multiline style={[styles.input, styles.multiline]} />
+            <TextInput value={data.conditions} onChangeText={(conditions) => setData({ ...data, conditions })} placeholder="e.g. asthma, diabetes, digestive condition" placeholderTextColor={palette.textSoft} accessibilityLabel="Existing conditions, optional" multiline style={[styles.input, styles.multiline]} />
             <Text style={styles.fieldLabel}>Is pregnancy relevant? (optional)</Text>
-            <View style={styles.choicePills}>
+            <View accessibilityRole="radiogroup" style={styles.choicePills}>
               {['Yes', 'No', 'Not applicable / prefer not to say'].map((item) => (
-                <Pressable key={item} onPress={() => setData({ ...data, pregnancy: item as Questionnaire['pregnancy'] })} style={[styles.choicePill, data.pregnancy === item && styles.choicePillSelected]}>
+                <Pressable
+                  key={item}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Pregnancy: ${item}`}
+                  accessibilityState={{ checked: data.pregnancy === item }}
+                  onPress={() => setData({ ...data, pregnancy: item as Questionnaire['pregnancy'] })}
+                  style={[styles.choicePill, data.pregnancy === item && styles.choicePillSelected]}
+                >
                   <Text style={[styles.choicePillText, data.pregnancy === item && styles.choicePillTextSelected]}>{item}</Text>
                 </Pressable>
               ))}
@@ -126,7 +133,7 @@ function ChoiceStep({ title, copy, values, value, onSelect }: { title: string; c
 }
 
 function TextStep({ title, copy, value, placeholder, onChange }: { title: string; copy: string; value: string; placeholder: string; onChange: (value: string) => void }) {
-  return <View style={styles.block}><Text style={styles.title}>{title}</Text><Text style={styles.copy}>{copy}</Text><Card style={styles.textCard}><TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#9AA791" multiline style={[styles.input, styles.multiline]} /></Card><Text style={styles.optional}>Optional — you can continue without adding details.</Text></View>;
+  return <View style={styles.block}><Text style={styles.title}>{title}</Text><Text style={styles.copy}>{copy}</Text><Card style={styles.textCard}><TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={palette.textSoft} accessibilityLabel={title} multiline style={[styles.input, styles.multiline]} /></Card><Text style={styles.optional}>Optional — you can continue without adding details.</Text></View>;
 }
 
 const styles = StyleSheet.create({

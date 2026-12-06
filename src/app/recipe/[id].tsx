@@ -146,7 +146,7 @@ export default function RecipeDetailScreen() {
 
           <Card style={styles.card}>
             <Text style={styles.cardTitle}>Beginner guides</Text>
-            <Text style={styles.guideCopy}>Simple visuals for the measurements and prep in this preparation. Amounts come from the list above.</Text>
+            <Text style={styles.guideCopy}>A reference for the units used in this preparation, and what each ingredient should look like before you start. The amounts for this drink are the ones listed above.</Text>
             <View style={styles.guideTabs}>
               <Pill label="Measurements" selected={guideTab === 'measurements'} onPress={() => setGuideTab('measurements')} />
               <Pill label="Ingredient prep" selected={guideTab === 'prep'} onPress={() => setGuideTab('prep')} />

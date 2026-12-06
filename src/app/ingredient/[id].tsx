@@ -6,7 +6,7 @@ import { IngredientArt, KnowledgeTag } from '@/components/ingredient-art';
 import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
 import { getIngredient, INGREDIENTS } from '@/lib/ingredient-library';
-import { RECIPES, recipesUsingIngredient } from '@/lib/wellness-engine';
+import { recipesUsingIngredient } from '@/lib/wellness-engine';
 
 /** Pre-render one page per library ingredient so shared links work directly. */
 export function generateStaticParams(): { id: string }[] {

@@ -18,15 +18,22 @@ import type { ImmediateCare } from '@/lib/wellness-engine';
 export function ImmediateCarePanel({ care }: { care: ImmediateCare }) {
   const urgent = care.level === 'C';
   const clinician = care.level === 'B';
+  const levelLabel = urgent ? 'LEVEL C · EMERGENCY' : clinician ? 'LEVEL B · EVALUATION NEEDED' : 'LEVEL A · MILD DISCOMFORT';
 
   return (
     <View style={[styles.shell, urgent && styles.shellUrgent, clinician && styles.shellClinician]}>
       <View style={styles.head}>
+        <View style={[styles.levelChip, clinician && styles.levelChipClinician, urgent && styles.levelChipUrgent]}>
+          <Text style={[styles.levelChipText, clinician && styles.levelChipTextClinician, urgent && styles.levelChipTextUrgent]}>{levelLabel}</Text>
+        </View>
         <Text style={[styles.eyebrow, urgent && styles.eyebrowUrgent, clinician && styles.eyebrowClinician]}>
           {care.eyebrow}
         </Text>
         <Text style={[styles.title, urgent && styles.titleUrgent]}>{care.title}</Text>
         <Text style={[styles.subtitle, urgent && styles.subtitleUrgent]}>{care.subtitle}</Text>
+        <Text style={[styles.why, urgent && styles.whyUrgent]}>
+          <Text style={styles.whyStrong}>Why this level · </Text>{care.why}
+        </Text>
       </View>
 
       {care.firstAid ? (
@@ -135,6 +142,15 @@ const styles = StyleSheet.create({
   shellClinician: { backgroundColor: palette.amberSoft, borderColor: 'rgba(162,102,27,0.24)' },
   shellUrgent: { backgroundColor: palette.redSoft, borderColor: 'rgba(168,58,50,0.30)' },
   head: { gap: 5 },
+  levelChip: { alignSelf: 'flex-start', paddingVertical: 3, paddingHorizontal: 9, borderRadius: radius.pill, backgroundColor: 'rgba(255,253,247,0.85)', borderWidth: 1, borderColor: 'rgba(68,107,41,0.28)' },
+  levelChipClinician: { borderColor: 'rgba(143,90,22,0.30)' },
+  levelChipUrgent: { borderColor: 'rgba(168,58,50,0.34)' },
+  levelChipText: { color: palette.leaf, fontFamily: font, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  levelChipTextClinician: { color: palette.amber },
+  levelChipTextUrgent: { color: palette.red },
+  why: { color: palette.forest, fontFamily: font, fontSize: 12, lineHeight: 17, marginTop: 2 },
+  whyStrong: { fontWeight: '800', color: palette.forestDark },
+  whyUrgent: { color: '#6B2522' },
   eyebrow: { color: palette.leaf, fontFamily: font, fontSize: 9.5, fontWeight: '800', letterSpacing: 1.2 },
   eyebrowClinician: { color: palette.amber },
   eyebrowUrgent: { color: palette.red },

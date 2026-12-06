@@ -108,7 +108,7 @@ export default function InventoryScreen() {
         value={query}
         onChangeText={setQuery}
         placeholder="Search your kitchen list"
-        placeholderTextColor="#95A29A"
+        placeholderTextColor={palette.textSoft}
         accessibilityLabel="Search kitchen ingredients"
         style={styles.search}
       />
@@ -151,7 +151,7 @@ export default function InventoryScreen() {
             value={custom}
             onChangeText={setCustom}
             placeholder="e.g. cardamom"
-            placeholderTextColor="#95A29A"
+            placeholderTextColor={palette.textSoft}
             style={styles.input}
             onSubmitEditing={() => void add()}
             accessibilityLabel="Add a custom ingredient"

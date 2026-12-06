@@ -464,7 +464,7 @@ export const RECIPES: Recipe[] = [
     ],
     serve: `Drink it cool, not ice-cold. ${SETTLED} It is flavoured water, not a decongestant.`,
     limitations: 'It does not clear a blocked nose, treat sinus infection or allergy, or shorten a cold.',
-    safety: 'Skip it if mint or citrus has caused a reaction. Steam inhalation is a burn risk, especially for children — do not use a bowl of boiling water around a child.',
+    safety: 'Skip it if mint or citrus has caused a reaction. Mint can worsen reflux for some people, so stop if it does. It is a flavoured drink, not a decongestant.',
     avoid: 'Avoid with a mint or citrus allergy, or if mint worsens reflux. Not for babies.',
     allergyNote: 'Contains mint and lemon (citrus). Skip if either is on your allergy list.',
     pregnancyNote: 'Mint and lemon in ordinary drinks are generally fine in pregnancy. Ask your clinician if you have severe reflux.',
@@ -572,6 +572,8 @@ export type ImmediateCare = {
   careArrangement: string[];
   warningSigns: string[];
   firstAid: EmergencyPlan | null;
+  /** Plain-language explanation of why this care level was chosen. */
+  why: string;
 };
 
 export type WellnessResult = {
@@ -930,6 +932,9 @@ export function evaluateWellness(questionnaire: Questionnaire, inventory: string
         ],
         warningSigns: EMERGENCY_WARNING,
         firstAid: plan,
+        why: questionnaire.warningSigns.length > 0
+          ? 'You selected an emergency warning sign. Emergency signs take priority over every kitchen suggestion, so no preparation is shown.'
+          : 'You selected a headache red flag. These need emergency assessment, so no preparation is shown.',
       },
       ingredientIds: [],
       matchedSymptoms: symptoms,
@@ -966,6 +971,7 @@ export function evaluateWellness(questionnaire: Questionnaire, inventory: string
         eyebrow: 'URGENT · BABY UNDER 3 MONTHS',
         title: 'Get urgent medical help for the baby now',
         subtitle: 'A fever at this age is assessed urgently, even if the baby seems settled.',
+        why: 'A fever in a baby under 3 months always needs urgent assessment, so no home preparation is shown.',
         steps: [
           { title: 'Call urgent medical care now', detail: 'Contact your local emergency number or take the baby to the nearest emergency department.' },
           { title: 'Keep feeding', detail: 'Offer usual breast milk or formula feeds, and note how much the baby has taken.' },
@@ -1034,6 +1040,14 @@ export function evaluateWellness(questionnaire: Questionnaire, inventory: string
       { title: 'Ask someone to stay nearby', detail: 'If you feel unwell, tell a family member or friend where you are and how to reach you.' },
     ];
 
+    const why = severe && prolonged
+      ? 'You described severe symptoms that have lasted more than a week. That combination needs an assessment before any home preparation.'
+      : severe
+        ? 'You described the symptoms as severe, so comfort care and an assessment come before any home preparation.'
+        : prolonged
+          ? 'The symptoms have lasted more than a week, so an assessment comes before any home preparation.'
+          : 'A fever in a baby under 12 months needs same-day clinical assessment, so no home preparation is shown.';
+
     return {
       level: 'B',
       urgent: false,
@@ -1065,6 +1079,7 @@ export function evaluateWellness(questionnaire: Questionnaire, inventory: string
         careArrangement: arrangement,
         warningSigns: LEVEL_A_WARNING,
         firstAid: null,
+        why,
       },
       ingredientIds: [],
       matchedSymptoms: symptoms,
@@ -1187,6 +1202,7 @@ export function evaluateWellness(questionnaire: Questionnaire, inventory: string
       careArrangement: arranging,
       warningSigns: LEVEL_A_WARNING,
       firstAid: null,
+      why: 'No emergency warning sign, no severe symptom and no pattern lasting more than a week was reported, so comfort steps and kitchen options are shown together.',
     },
     ingredientIds: Array.from(new Set(suggestions.flatMap((item) => item.ingredients))).filter((item) => !isStaple(item)),
     matchedSymptoms: symptoms,

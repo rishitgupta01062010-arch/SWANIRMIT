@@ -49,7 +49,7 @@ export default function ExploreKitchenScreen() {
         value={query}
         onChangeText={setQuery}
         placeholder="Search ingredients, e.g. tulsi, honey, storage"
-        placeholderTextColor="#95A29A"
+        placeholderTextColor={palette.textSoft}
         accessibilityLabel="Search the ingredient library"
         style={styles.search}
       />

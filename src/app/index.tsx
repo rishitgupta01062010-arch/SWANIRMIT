@@ -7,6 +7,18 @@ import { useApp } from '@/context/app-context';
 
 export default function WelcomeScreen() {
   const { profile, ready } = useApp();
+
+  // Local storage is read first. Showing the sign-in actions before it resolves
+  // makes a returning visitor see the wrong screen for a moment.
+  if (!ready) {
+    return (
+      <Screen contentStyle={styles.loading}>
+        <SwanLogo size={132} />
+        <Text style={styles.loadingText}>Opening your kitchen…</Text>
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.top}>
@@ -32,7 +44,7 @@ export default function WelcomeScreen() {
         <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>No diagnosis, no medicine, no dosage advice</Text></View>
       </Card>
       <View style={styles.actions}>
-        {profile && ready ? (
+        {profile ? (
           <PrimaryButton label="Continue to my kitchen" onPress={() => router.replace('/home')} />
         ) : (
           <>
@@ -44,12 +56,14 @@ export default function WelcomeScreen() {
       <SafetyNote kind="warning">
         SWANIRMIT offers general wellness information about traditional home preparations. It is not a doctor, does not diagnose, and does not replace medical care.
       </SafetyNote>
-      {!profile && <TextButton label="How SWANIRMIT works" onPress={() => router.push('/auth?mode=signup')} />}
+      <TextButton label="See how SWANIRMIT works — 3-minute walkthrough" onPress={() => router.push('/demo')} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  loading: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  loadingText: { color: palette.textMuted, fontFamily: font, fontSize: 14, letterSpacing: 0.3 },
   content: { justifyContent: 'space-between', flexGrow: 1, paddingBottom: 28, gap: 16 },
   top: { alignItems: 'center', paddingTop: 4 },
   heroLogo: { backgroundColor: palette.background },

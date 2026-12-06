@@ -138,7 +138,7 @@ function PreparationCard({ suggestion }: { suggestion: Suggestion }) {
 }
 
 export default function ResultsScreen() {
-  const { draft, inventory, saveCheck } = useApp();
+  const { draft, inventory, saveCheck, clearDraft } = useApp();
   const saved = useRef(false);
   const result = draft ? evaluateWellness(draft, inventory) : null;
 
@@ -216,7 +216,7 @@ export default function ResultsScreen() {
             <Text style={styles.cardTitle}>Why you are seeing this</Text>
             {result.rules.map((rule) => <Text key={rule} style={styles.ruleText}>• {rule}</Text>)}
           </Card>
-          <PrimaryButton label="Return home" onPress={() => router.replace('/home')} />
+          <PrimaryButton label="Return home" onPress={() => { router.replace('/home'); void clearDraft(); }} />
         </>
       ) : (
         <>
@@ -291,7 +291,7 @@ export default function ResultsScreen() {
             Traditional use is described as traditional use. It is not the same as proven medical evidence, and nothing here
             is a diagnosis or a prescription.
           </Text>
-          <PrimaryButton label="Finish and view history" tone="light" onPress={() => router.replace('/history')} />
+          <PrimaryButton label="Finish and view history" tone="light" onPress={() => { router.replace('/history'); void clearDraft(); }} />
         </>
       )}
     </Screen>
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   evidenceLabel: { color: palette.leaf, fontFamily: font, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
   evidenceText: { color: palette.textMuted, fontFamily: font, fontSize: 12, lineHeight: 18 },
   evidenceStrong: { fontWeight: '800', color: palette.text },
-  sourceText: { color: '#859189', fontFamily: font, fontSize: 10.5, lineHeight: 15, marginTop: 2 },
+  sourceText: { color: palette.textSoft, fontFamily: font, fontSize: 10.5, lineHeight: 15, marginTop: 2 },
   cautionToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.small, backgroundColor: palette.brownSoft },
   cautionToggleText: { flex: 1, color: palette.brown, fontFamily: font, fontSize: 12.5, fontWeight: '700' },
   cautionChevron: { color: palette.brown, fontFamily: font, fontSize: 16, fontWeight: '800' },

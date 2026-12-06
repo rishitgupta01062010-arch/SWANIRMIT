@@ -99,6 +99,15 @@ export default function HomeScreen() {
       </Pressable>
 
       <SectionTitle title="Recent checks" action="View all" onAction={() => router.push('/history')} />
+      {!history.length ? (
+        <Card style={styles.recordsEmpty}>
+          <Text style={styles.recordsEmptyTitle}>Your first check will appear here</Text>
+          <Text style={styles.recordsEmptyCopy}>
+            A short summary is saved on this device after each wellness check, including when SWANIRMIT withholds a
+            preparation for safety.
+          </Text>
+        </Card>
+      ) : null}
       <View style={styles.records}>
         {history.slice(0, 2).map((record) => {
           const summary = describeCheck(record);
@@ -167,6 +176,9 @@ const styles = StyleSheet.create({
   inventoryArrow: { color: palette.leaf, fontSize: 32, fontWeight: '300' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   records: { gap: 9 },
+  recordsEmpty: { gap: 6, backgroundColor: palette.cream },
+  recordsEmptyTitle: { color: palette.forestDark, fontFamily: displayFont, fontSize: 15.5, fontWeight: '700' },
+  recordsEmptyCopy: { color: palette.textMuted, fontFamily: font, fontSize: 12.5, lineHeight: 18 },
   record: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 13, borderRadius: radius.medium },
   recordIcon: { width: 30, height: 30, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.sage },
   recordUrgent: { backgroundColor: palette.redSoft },
@@ -176,5 +188,5 @@ const styles = StyleSheet.create({
   recordBody: { flex: 1, gap: 3 },
   recordSymptoms: { color: palette.text, fontFamily: font, fontSize: 14, fontWeight: '800' },
   recordDetail: { color: palette.textMuted, fontFamily: font, fontSize: 12, lineHeight: 17 },
-  recordDate: { color: '#8A9481', fontFamily: font, fontSize: 11 },
+  recordDate: { color: palette.textSoft, fontFamily: font, fontSize: 11 },
 });

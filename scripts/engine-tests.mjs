@@ -269,6 +269,7 @@ for (const symptom of SYMPTOMS) {
               check(`${name} has first aid`, Boolean(result.care.firstAid));
             }
             if (!careIsComplete(result)) check(`${name} has complete care`, false);
+            if (!result.care.why || result.care.why.length < 20) check(`${name} explains its care level`, false);
             if (!result.summary || result.summary.length < 20) check(`${name} has a summary`, false);
             if (result.generalGuidance.length < 2) check(`${name} has next steps`, false);
 

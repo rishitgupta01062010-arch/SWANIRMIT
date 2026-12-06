@@ -83,34 +83,39 @@ type AppContextValue = {
   toggleIngredient: (ingredient: string) => Promise<void>;
   addIngredient: (ingredient: string) => Promise<void>;
   setDraft: (draft: Questionnaire) => void;
+  clearDraft: () => Promise<void>;
+  clearHistory: () => Promise<void>;
   saveCheck: (record: Omit<CheckRecord, 'id' | 'createdAt'>) => Promise<void>;
 };
 
 const PROFILE_KEY = '@kitchencare/profile';
 const INVENTORY_KEY = '@kitchencare/inventory';
 const HISTORY_KEY = '@kitchencare/history';
-const starterHistory: CheckRecord[] = [{ id: 'demo-welcome', createdAt: 'Demo example', symptoms: ['Sore throat'], suggestions: ['Warm ginger & lemon sipper'], urgent: false, status: 'suggestions_available' }];
+const DRAFT_KEY = '@kitchencare/draft';
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<DemoProfile | null>(null);
   const [inventory, setInventory] = useState(DEFAULT_INVENTORY);
-  const [history, setHistory] = useState<CheckRecord[]>(starterHistory);
+  const [history, setHistory] = useState<CheckRecord[]>([]);
   const [draft, setDraft] = useState<Questionnaire | null>(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const entries = await AsyncStorage.multiGet([PROFILE_KEY, INVENTORY_KEY, HISTORY_KEY]);
+        const entries = await AsyncStorage.multiGet([PROFILE_KEY, INVENTORY_KEY, HISTORY_KEY, DRAFT_KEY]);
         const stored = Object.fromEntries(entries);
         if (stored[PROFILE_KEY]) setProfile(JSON.parse(stored[PROFILE_KEY]));
         if (stored[INVENTORY_KEY]) setInventory(JSON.parse(stored[INVENTORY_KEY]));
+        if (stored[DRAFT_KEY]) {
+          const parsedDraft = JSON.parse(stored[DRAFT_KEY]);
+          if (parsedDraft && typeof parsedDraft === 'object' && Array.isArray(parsedDraft.symptoms)) setDraft(parsedDraft as Questionnaire);
+        }
         if (stored[HISTORY_KEY]) {
           const parsed = JSON.parse(stored[HISTORY_KEY]);
           if (Array.isArray(parsed)) setHistory(parsed.map(normalizeCheckRecord).filter((item): item is CheckRecord => item !== null));
         }
-        else await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(starterHistory));
       } catch {
         // The prototype stays usable if local storage cannot be read.
       } finally {
@@ -153,7 +158,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
   }, [history]);
 
-  const value = useMemo(() => ({ ready, profile, inventory, history, draft, signIn, signOut, toggleIngredient, addIngredient, setDraft, saveCheck }), [ready, profile, inventory, history, draft, signIn, signOut, toggleIngredient, addIngredient, saveCheck]);
+  /** Keep the in-progress check across a browser refresh so a result is not lost. */
+  const commitDraft = useCallback((next: Questionnaire | null) => {
+    setDraft(next);
+    if (next) void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+    else void AsyncStorage.removeItem(DRAFT_KEY);
+  }, []);
+  const clearDraft = useCallback(async () => {
+    setDraft(null);
+    await AsyncStorage.removeItem(DRAFT_KEY);
+  }, []);
+  const clearHistory = useCallback(async () => {
+    setHistory([]);
+    await AsyncStorage.removeItem(HISTORY_KEY);
+  }, []);
+
+  const value = useMemo(
+    () => ({ ready, profile, inventory, history, draft, signIn, signOut, toggleIngredient, addIngredient, setDraft: commitDraft, clearDraft, clearHistory, saveCheck }),
+    [ready, profile, inventory, history, draft, signIn, signOut, toggleIngredient, addIngredient, commitDraft, clearDraft, clearHistory, saveCheck],
+  );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

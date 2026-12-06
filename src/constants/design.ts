@@ -11,7 +11,8 @@ export const palette = {
   surfaceMuted: '#F1F1E1',
   forest: '#1F4D33',
   forestDark: '#123322',
-  leaf: '#5C8B3C',
+  /** Darkened from #5C8B3C so small leaf-green labels reach 4.5:1 on cream and leaf-soft surfaces. */
+  leaf: '#446B29',
   leafSoft: '#E7F0D8',
   sage: '#E8EFDA',
   sageDeep: '#B9CF9F',
@@ -21,8 +22,11 @@ export const palette = {
   lotusSoft: '#FBECEE',
   text: '#1F2A20',
   textMuted: '#5E6B55',
+  /** For the smallest print: dates, source lines, placeholders. 4.8:1 on the page background. */
+  textSoft: '#65705F',
   line: '#E4E0CE',
-  amber: '#A2661B',
+  /** Darkened from #A2661B so small amber labels reach 4.5:1 on amber-soft. */
+  amber: '#8F5A16',
   amberSoft: '#FBEED4',
   red: '#A83A32',
   redSoft: '#FAE5E1',

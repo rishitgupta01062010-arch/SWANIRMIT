@@ -22,8 +22,8 @@ export default function DemoAuthScreen() {
     <BackButton onPress={() => router.back()} /><AppLogo compact />
     <View style={styles.heading}><Text style={styles.title}>{isLogin ? 'Welcome back' : 'A calmer start'}</Text><Text style={styles.copy}>{isLogin ? 'Use any display details to enter the local demo.' : 'Set up a local demo profile in a moment.'}</Text></View>
     <Card style={styles.form}><View style={styles.demoLabel}><Text style={styles.demoLabelText}>LOCAL DEMO ONLY</Text></View><Text style={styles.formCopy}>This is not production authentication. We do not ask for or store a password.</Text>
-      <View style={styles.field}><Text style={styles.label}>Your name</Text><TextInput value={name} onChangeText={setName} placeholder="e.g. Aarav" placeholderTextColor="#95A29A" autoCapitalize="words" style={styles.input} /></View>
-      <View style={styles.field}><Text style={styles.label}>Email for display</Text><TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor="#95A29A" keyboardType="email-address" autoCapitalize="none" style={styles.input} /></View>
+      <View style={styles.field}><Text style={styles.label}>Your name</Text><TextInput value={name} onChangeText={setName} placeholder="e.g. Aarav" placeholderTextColor={palette.textSoft} autoCapitalize="words" style={styles.input} /></View>
+      <View style={styles.field}><Text style={styles.label}>Email for display</Text><TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={palette.textSoft} keyboardType="email-address" autoCapitalize="none" style={styles.input} /></View>
       {error ? <Text style={styles.error}>{error}</Text> : null}<PrimaryButton label={isLogin ? 'Enter demo' : 'Create demo profile'} onPress={continueDemo} />
     </Card>
     <SafetyNote>This app provides general wellness education. It cannot diagnose symptoms, assess emergencies, or replace a qualified clinician.</SafetyNote>
