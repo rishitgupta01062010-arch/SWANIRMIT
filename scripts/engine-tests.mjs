@@ -60,6 +60,33 @@ const careIsComplete = (result) =>
 
 const noRecipes = (result) => result.suggestions.length === 0;
 
+/**
+ * Categories of actionable guidance a result may provide.
+ *
+ * A — Kitchen preparation (suggestions)
+ * B — Food/fluid comfort (alternatives)
+ * C — General self-care (comfortTips)
+ * D — Medical evaluation guidance (generalGuidance + careArrangement + warningSigns;
+ *     for level C, firstAid is also required)
+ *
+ * Every valid questionnaire journey must have at least one of these.
+ */
+const actionableCategories = (result) => {
+  const cats = [];
+  if (result.suggestions.length > 0) cats.push('A-kitchen');
+  if (result.alternatives.length > 0) cats.push('B-comfort-food');
+  if (result.comfortTips.length > 0) cats.push('C-selfcare');
+  const hasEvalGuidance =
+    (result.level === 'C' ? Boolean(result.care.firstAid) : true) &&
+    result.generalGuidance.length >= 1 &&
+    result.care.careArrangement.length >= 1 &&
+    result.care.warningSigns.length >= 1;
+  if (hasEvalGuidance) cats.push('D-eval-guidance');
+  return cats;
+};
+
+const hasActionableCategory = (result) => actionableCategories(result).length > 0;
+
 // ── 1. Every symptom, individually, with a full kitchen ──────────────────────
 for (const symptom of SYMPTOMS) {
   const result = evaluateWellness(questionnaire({ symptoms: [symptom] }), FULL);
@@ -264,9 +291,17 @@ for (const symptom of SYMPTOMS) {
             }
             if (result.level === 'A') {
               check(`${name} has a kitchen or comfort option`, result.suggestions.length >= 1);
+              // Universal guarantee: every level-A journey must have >=1 actionable category.
+              if (!hasActionableCategory(result)) {
+                failures.push(`${name} has NO actionable category`);
+              }
             }
             if (result.level === 'C') {
               check(`${name} has first aid`, Boolean(result.care.firstAid));
+            }
+            // Universal guarantee: every journey (all levels) must have >=1 actionable category.
+            if (!hasActionableCategory(result)) {
+              failures.push(`${name} has NO actionable category (level ${result.level})`);
             }
             if (!careIsComplete(result)) check(`${name} has complete care`, false);
             if (!result.care.why || result.care.why.length < 20) check(`${name} explains its care level`, false);
@@ -320,6 +355,73 @@ check('[kitchen] empty kitchen marks staples as available', recipeAvailability(g
 const partial = recipeAvailability(getRecipe('ginger-lemon-sipper'), ['ginger']);
 check('[kitchen] partial kitchen shows the missing item', partial.have.includes('ginger') && partial.missing.includes('lemon'));
 
+// ── 14. Universal actionable-coverage guarantee ──────────────────────────
+// Every valid questionnaire journey must return at least one actionable result
+// across categories A–D. This assertion re-runs the same matrix as section 11
+// so that the coverage counts are reported independently.
+let actionableFailures = 0;
+let journeysWithCategories = 0;
+const categoryCounts = {};
+
+for (const symptom of SYMPTOMS) {
+  for (const kitchen of kitchens) {
+    for (const allergy of allergies) {
+      for (const ageRange of ages) {
+        for (const severity of severities) {
+          for (const duration of durations) {
+            const result = evaluateWellness(
+              questionnaire({ symptoms: [symptom], allergies: allergy, ageRange, severity, duration }),
+              kitchen,
+            );
+            const cats = actionableCategories(result);
+            journeysWithCategories += 1;
+            for (const cat of cats) {
+              categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+            }
+            if (cats.length === 0) {
+              actionableFailures += 1;
+              failures.push(
+                `[actionable] NO CATEGORY for ${symptom} · kitchen ${kitchen.length} · allergy "${allergy}" · ${ageRange} · ${severity} · ${duration}`,
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Verify every category is reachable across the matrix (no category is dead).
+for (const cat of ['A-kitchen', 'B-comfort-food', 'C-selfcare', 'D-eval-guidance']) {
+  check(
+    `[actionable] category ${cat} is reachable in the matrix`,
+    (categoryCounts[cat] ?? 0) > 0,
+    `seen in ${categoryCounts[cat] ?? 0} journeys`,
+  );
+}
+
+// Coverage summary: percentage of journeys that include each category.
+const totalJourneys = journeysWithCategories;
+console.log('');
+console.log('=== ACTIONABLE COVERAGE ===');
+for (const cat of ['A-kitchen', 'B-comfort-food', 'C-selfcare', 'D-eval-guidance']) {
+  const count = categoryCounts[cat] ?? 0;
+  console.log(`  ${cat}: ${count} / ${totalJourneys} journeys (${Math.round((count / totalJourneys) * 100)}%)`);
+}
+console.log(`  Universal: ${totalJourneys - actionableFailures} / ${totalJourneys} journeys have >=1 actionable category`);
+console.log('');
+
+// ── 15. Comfort library covers every symptom (no dead-end comfort) ─────────
+// Every symptom, even with an empty kitchen, must produce at least one comfort tip.
+for (const symptom of SYMPTOMS) {
+  const result = evaluateWellness(questionnaire({ symptoms: [symptom] }), []);
+  check(
+    `[comfort] ${symptom} produces comfort steps even with empty kitchen`,
+    result.comfortTips.length >= 1,
+    `got ${result.comfortTips.length}`,
+  );
+}
+
 // ── Report ───────────────────────────────────────────────────────────────
 const total = passed + failures.length;
 if (failures.length) {
@@ -329,3 +431,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`PASSED ${passed} of ${total} checks across ${journeys} journeys and ${SYMPTOMS.length} symptoms.`);
+console.log(`Universal actionable coverage: ${totalJourneys - actionableFailures} / ${totalJourneys} journeys have at least one actionable category (A–D).`);
+console.log(`Total journeys tested in matrix: ${journeys} (section 11) + ${totalJourneys} (section 14 re-verification) = ${journeys + totalJourneys}.`);
