@@ -2,149 +2,170 @@
 
 **Made at Home, Crafted with Purpose!**
 
-SWANIRMIT is a cross-platform Expo app that helps people explore simple, traditional, kitchen-based wellness preparations using ingredients they may already have at home. It runs on iOS, Android and the web from one Expo Router codebase.
+SWANIRMIT is a safety-first, kitchen-wellness web and mobile app built with Expo and React Native. It helps people explore simple, traditional, kitchen-based preparations using ingredients they already have at home — with honest safety guidance, and with an explicit refusal to suggest a preparation when a warning sign is present.
 
-It is deliberately safety-first: it does not diagnose, cure, prescribe, change medication, or replace professional care. Traditional use is described as traditional use — not as proven medical evidence.
+The app is free to use, needs no account, and keeps everything on the visitor's own device.
 
-## Run it
+- **Live app (Production):** https://kitchencare-ai-de1ceg.freebuff.site
+- **Release:** v1.0.0 — build `2026.12.07-2`
+- **Licence:** MIT (see [LICENSE](LICENSE))
 
-Prerequisite: Node.js 20+ and a current iOS simulator, Android emulator, or a supported browser for your chosen platform.
+---
+
+## Why it exists
+
+Households already share home remedies. What is usually missing is the safety layer: which ingredient suits whom, which warning sign means stop, and what is traditional practice rather than medical evidence. SWANIRMIT adds that layer instead of adding more claims.
+
+The app is deliberately conservative. It does not diagnose, treat, cure, prescribe, change medication, or replace professional care. Traditional use is described as traditional use — not as proven medical evidence.
+
+## Visual overview
+
+The application is mobile-first, with a warm cream, forest-green and lotus-pink identity, a serif display face for headings, and a single-column layout that also works on desktop.
+
+| Screen | What it shows |
+| --- | --- |
+| Welcome | Logo, tagline, the safety promise, a one-tap **Start a wellness check**, an optional display name, a shared-device clear control, and a short privacy notice |
+| Home | Kitchen summary, kitchen potential (ready / one ingredient away), recent checks, and a judge walkthrough entry |
+| Questionnaire | 8–9 guided steps: warning signs, symptoms, headache red flags, timeline, severity, age, allergies, context, medication |
+| Results | Care level A–D, comfort and first-aid guidance, up to three matched preparations with cautions, or an explicit withholding explanation |
+| Kitchen | Fifteen everyday ingredients across categories, search, and a live "what is ready" calculation |
+| Ingredient & preparation pages | Household uses, traditional context, storage, cautions, servings, measurements, ingredient-prep diagrams, and guided preparation mode |
+| Ask SWANIRMIT | A local, hand-written assistant for amounts, steps, cooking terms and storage — no network call, no model |
+| History & Profile | The last 12 local check summaries, privacy notes, build identity, and a safe asset refresh |
+
+Screenshots are not stored in this repository because the interface changes between releases; open the live app to see the current build.
+
+## Features
+
+- **Safety-first triage.** Emergency warning signs, headache red flags, fever in a baby under three months, a severity of "Severe", and symptoms lasting more than a week all withhold kitchen preparations.
+- **Allergy-aware matching.** A preparation is excluded when an entered allergy names one of its required ingredients.
+- **Deterministic recommendation engine.** Every journey returns either a preparation or Immediate Comfort & Care guidance — never an empty screen. No AI, no network, no API key.
+- **Honest knowledge labels.** Every claim is tagged as traditional use, food and comfort, or general wellness information.
+- **Local-only data.** Answers, history, kitchen list and an optional display name live in the browser/device storage. No account, no email requirement, no central database.
+- **Shared-device control.** One confirmed action removes saved checks and unfinished answers, without touching unrelated browser data.
+- **Cross-platform.** One Expo Router codebase for iOS, Android and the web; the public site is a static export.
+- **Accessibility-minded.** Labelled controls, checked/selected states, 44 px touch targets, and a contrast-checked palette.
+
+## Technology stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Expo SDK 58, React Native 0.88, React 19, TypeScript |
+| Routing | Expo Router (file-based routes in `src/app`) |
+| Storage | `@react-native-async-storage/async-storage` (local storage on web) |
+| UI | React Native primitives + `react-native-web`; custom design tokens in `src/constants/design.ts` |
+| Safety engine | Hand-written deterministic rules in `src/lib/wellness-engine.ts` |
+| Content | Ingredient and preparation libraries in `src/lib/` |
+| Web hosting | Static `expo export` output served by a small Cloudflare Worker (`deploy/web-worker.js`) |
+
+There is no backend, no database, no analytics SDK, and no AI provider in this build.
+
+## Project structure
+
+```
+src/
+  app/                  Expo Router screens (welcome, home, questionnaire, results, kitchen, history, profile, demo)
+  components/           Shared UI: cards, buttons, logos, immediate-care panel, assistant
+  context/              Local storage provider, draft lifecycle, check history
+  lib/                  wellness-engine.ts, ingredient-library.ts, recipe guides, kitchen assistant
+  constants/            Design tokens and build identity
+  services/             Future AI-backend boundary (currently reports "local only")
+assets/                 App icons, splash and logo
+deploy/                 Cloudflare Worker + deployment manifest
+docs/                   Competition pack, teacher handoff, readiness report
+scripts/                Engine tests, mismatch reproduction, deploy staging, version writer, handoff ZIP
+```
+
+## Local development
+
+Requirements: Node.js 20 or newer and npm.
 
 ```bash
 npm install
-npx expo start
+npx expo start          # then press w for web, a for Android, i for iOS (macOS)
 ```
 
-Then choose a target from the Expo terminal:
+Useful single commands:
 
 ```bash
-# Web in a laptop browser
-npx expo start --web
-
-# Android emulator / connected device
-npx expo start --android
-
-# iOS simulator (macOS only)
-npx expo start --ios
+npx expo start --web           # run the web build in a browser
+npx expo export --platform web # produce the static site in ./dist
 ```
 
-Quality checks:
+The app needs no environment variables and no secrets. If you later add a backend, keep its keys server-side only.
+
+## Testing
 
 ```bash
-node scripts/engine-tests.mjs   # coverage + safety tests for the recommendation engine
-npx tsc --noEmit
-npx expo lint
-npx expo export --platform web
+node scripts/engine-tests.mjs   # safety and coverage suite — must exit 0
+npx tsc --noEmit                # type check
+npx expo lint                   # lint
+npx expo export --platform web  # production build
 ```
 
-The engine tests exercise an exhaustive matrix of symptoms, kitchens, allergies, ages, severities and durations, and fail if any journey returns no useful guidance or shows a preparation during an emergency.
+At the v1.0.0 release the engine suite passed **28,201 of 28,201 checks across 27,360 journeys** (54,720 journeys including its re-verification pass). It fails the run if any mild journey returns nothing, or if any emergency answer shows a preparation.
 
-## Competition pack
+`node scripts/repro-mismatch.mjs` reproduces the previously reported cough/sneezing/sore-throat scenario and prints the exact level and suggestions, including drift and old-draft variants.
 
-The entrepreneurship materials live in [`COMPETITION.md`](COMPETITION.md) and `docs/`: an honest
-judge audit, business model, the proposed ₹10,00,000 utilisation plan, a pilot design with
-indicators, a three-minute demo script, a 12-slide presentation, 28 judge questions and the founder
-pitches.
+## Deployment (static web)
 
-## Demo flow
+```bash
+bash scripts/prepare-deploy.sh   # exports, stages deploy/public, writes version.json
+```
 
-1. Create a local demo profile; this intentionally asks for no password.
-2. Review or change the locally saved kitchen inventory.
-3. Start a wellness check and answer one question at a time.
-4. Emergency warning signs, headache red flags, or fever in a baby under three months route to urgent-care guidance rather than a home suggestion.
-5. For eligible mild symptoms, the app suggests up to three traditional preparations, matched against the symptoms, the kitchen inventory and the allergy/age/context filters. Ingredients the user has not selected are labelled as missing.
-6. Result records, profile data and kitchen inventory persist locally on the device. The included history record is sample demo data.
+Deploy the staged `deploy/` folder (Worker + static assets). The Worker serves HTML with `no-store`, hashed assets as immutable, and exposes `/version.json` so the running build can be checked:
 
-## Kitchen library
+```bash
+curl https://kitchencare-ai-de1ceg.freebuff.site/version.json
+```
 
-Fourteen traditional preparations and practices live in `src/lib/wellness-engine.ts`: warm ginger & lemon sipper, tulsi & ginger infusion, cumin & ajwain water, warm turmeric milk, honey & lemon drink, tulsi leaf infusion with honey, pepper & turmeric milk, fennel & mint after-meal sip, coriander & cumin water, cardamom & cinnamon milk, mint & lemon cooler, warm salt-water gargle, plain water sipped slowly, and plain soft comfort food. Each carries ingredients, amounts, traditional context, preparation steps, serving guidance, limitations, cautions, allergy notes, pregnancy and age notes, and medicine-interaction notes.
+`deploy/public/` is generated and is not committed.
 
-Honey is never offered for a child under 12 months.
+## Privacy
 
-## Explore Your Kitchen
+- No account, email, phone number or password is required. The optional display name/email is a local label only and is never sent anywhere.
+- Assessment answers, the finished summary, the kitchen list and the optional profile stay in the visitor's browser/device storage. There is no central database of health answers.
+- Saved information is not automatically shared with the project owner; there is no admin view.
+- People using the **same browser on the same device** can see the same saved history. "Shared device? Clear saved checks" removes saved checks and unfinished answers.
+- The public site is served by Cloudflare, which may keep standard request logs and its own performance measurements. That is hosting infrastructure; the app itself contains no analytics, advertising or tracking code.
 
-`src/lib/ingredient-library.ts` documents fifteen everyday ingredients across twelve dimensions:
-household uses, traditional Indian context, ordinary food preparation, storage, cautions, allergy,
-age, pregnancy and breastfeeding, medication precautions, and the preparations that use them.
-Ingredients are grouped into herbs and leaves, spices, fruits, dairy and alternatives, sweeteners,
-and other household ingredients, with search and category filters.
+See [docs/13-competition-readiness.md](docs/13-competition-readiness.md) for the full privacy and release audit.
 
-The kitchen screen shows **Your Kitchen Potential**: preparations that are ready with the selected
-inventory, and preparations that are exactly one missing ingredient away. A missing ingredient is
-labelled and never assumed present.
+## Safety limitations and disclaimer
 
-### Knowledge labels
+**SWANIRMIT is wellness education, not a medical device.** It does not diagnose, assess emergencies, prescribe medicine or doses, or replace a qualified clinician. It has **not** been clinically validated, medically reviewed or approved by any health authority, and no user pilot has been run.
 
-Every claim is kept in one of three lanes, shown in the UI:
+- Content is hand-written and has not been reviewed by a clinician or pharmacist.
+- The matching is intentionally small and does not attempt complete interaction checking, clinical triage or medical-record storage.
+- If symptoms are severe, persistent or worsening, seek professional care rather than relying on a kitchen preparation.
+- Emergency warning signs always take priority and stop home suggestions.
 
-- **Traditional use** — common household practice, not medical evidence.
-- **Food & comfort** — an ordinary preparation or comfort practice, not a treatment.
-- **General wellness** — low-risk everyday guidance such as rest, water and regular meals.
+Do not present this project as clinically validated or medically approved.
 
-SWANIRMIT does not claim that a preparation cures a disease, boosts immunity, detoxifies the body or
-replaces medicine.
+## Contributing
 
-## Ask SWANIRMIT and beginner guides
+Contributions are welcome — especially reviewed ingredient content, accessibility fixes, translations and tests.
 
-Each preparation screen includes beginner guides and the on-screen assistant. Both are local: there is no network call, no model and no API key.
+1. Open an issue describing the change (for safety-related content, include sources).
+2. Fork the repository and create a branch.
+3. Keep the design language and the safety-first tone.
+4. Run `node scripts/engine-tests.mjs`, `npx tsc --noEmit` and `npx expo lint`.
+5. **Never weaken an emergency, allergy, age or pregnancy rule to make a result appear.** If a behaviour changes, update the engine tests in the same pull request.
+6. Do not add analytics, tracking, cloud storage of health answers, or client-side secrets.
+7. Open a pull request explaining the user-facing effect and the tests you ran.
 
-- **Measurements:** ¼ tsp, ½ tsp, 1 tsp, 1 tbsp, a pinch and one cup, each with a metric equivalent and a simple size comparison.
-- **Ingredient prep:** washing, peeling, slicing and measuring notes for the ingredients in that preparation, with the recipe's own amounts shown beside them.
-- **Ask SWANIRMIT:** answers questions about amounts, steps, cooking terms and storage from `src/lib/recipe-guides.ts` and `src/lib/kitchen-guides.ts`, and can show the matching measurement or prep diagram beside an answer. When a question is outside that guide it says it has no reliable answer instead of guessing; medical questions are redirected to the app's safety guidance.
+Safety-critical text (warning signs, allergy/age/pregnancy/medicine notes) will only be accepted in a new language after a fluent human review.
 
-The assistant's single entry point is `answerKitchenQuestion` in `src/lib/kitchen-assistant.ts`. A reviewed backend could replace that implementation without changing the screen.
+## Future development
 
-## Safety approach
+- Hindi and additional Indian languages, gated on human review of safety-critical strings.
+- Clinician and pharmacist review of the ingredient and preparation content.
+- A measured pilot with pre-registered indicators — not an adoption or health-outcome claim.
+- A reviewed, versioned offline pack with a visible "last updated" date.
+- An optional server-side assistant with red-flag triage, rate limits and audit logging; the on-device urgent-routing rules must remain authoritative.
 
-- The emergency screen takes priority for severe breathing difficulty, chest pain, confusion, fainting, blue lips, seizures, severe dehydration, or rapidly worsening symptoms.
-- Headache red flags — sudden severe headache, headache after a head injury, headache with neurological signs, fever with a stiff neck, severe or worsening headache, persistent headache, and severe headache in pregnancy or after childbirth — always route to medical guidance and withhold preparations.
-- Kitchen ideas use careful language such as "may feel soothing"; none are treatments or medication substitutes.
-- Matching excludes a preparation when an entered allergy names a required ingredient, and provides allergy, pregnancy, age and interaction notes throughout.
-- Severe symptoms, or symptoms lasting more than a week, withhold every preparation.
-- Headache itself gets general comfort measures only (water, rest, a screen break, a missed meal), because a drink or spice does not treat the cause of a headache.
+## Licence
 
-## Local rules engine
+MIT — see [LICENSE](LICENSE). The copyright line contains a placeholder; the repository owner should replace `[YOUR FULL LEGAL NAME]` with their legal name.
 
-The transparent deterministic engine is in `src/lib/wellness-engine.ts`. A preparation is considered only when at least one of its ingredients is in the inventory and no more than one is missing; missing ingredients are shown explicitly and never assumed. Each result displays the rules that selected or withheld a preparation.
-
-Symptoms only widen the candidate list; they never trigger medical withholding by themselves. Withholding comes from warning signs, headache red flags, fever in a baby under three months, a severity of "Severe", or a duration of "More than a week".
-
-## Connecting a secure AI backend later
-
-The UI uses no AI API and contains no frontend keys. The future integration boundary is `src/services/ai-backend.ts`.
-
-1. Build an authenticated server endpoint; keep API keys and provider calls only there.
-2. Send the minimum necessary, consented information from the client over HTTPS.
-3. Apply server-side red-flag triage before any generative response.
-4. Require a clinician-reviewed safety policy, interaction checks, audit logging, rate limits and clear uncertainty handling.
-5. Validate structured output on the server, then return only non-diagnostic wellness education to the app.
-
-Do not replace the on-device urgent-routing rules with an unreviewed model response.
-
-## Judge demonstration mode
-
-`src/app/demo.tsx` is a ten-step, three-minute walkthrough built on the real product. It includes a
-live demonstration of the real engine withholding every preparation for an emergency answer
-("Seizure"), and a demo-only reset with an inline confirmation. The reset clears the demo marker
-and position; it never deletes a saved profile, kitchen list or history.
-
-## Accessibility and language readiness
-
-- Primary controls have accessibility roles, labels and selected/checked states.
-- Buttons and list rows aim for a minimum 44 px touch target; the palette keeps dark text on cream
-  and light text on forest green for contrast.
-- English is available. Hindi is planned and deliberately not machine-translated: safety-critical
-  strings will be published only after a fluent reviewer checks them. The profile screen shows this
-  status honestly.
-
-## Offline readiness (investigation)
-
-The static export is a self-contained JS/CSS/HTML build with no backend, so pages already load
-without an API. A service worker was considered and deliberately not shipped yet: caching safety
-content risks serving stale warnings after an update, which is worse than being online-only.
-A reviewed, versioned offline pack (with a visible "last updated" date and a forced refresh on
-reconnect) is the planned approach, and is listed in the product budget.
-
-## Known prototype limits
-
-This is a demo, not a medical product. Its local matching is intentionally small and does not attempt complete interaction checking, clinical triage, account security, cloud syncing or medical-record storage. Of the fourteen preparations and practices, most are warm drinks; three are non-drink practices (a salt-water gargle, plain-water hydration, and plain soft comfort food). Content is hand-written and has not been reviewed by a clinician, pharmacist or regulatory professional, and no user pilot has been run. The assistant is a deterministic local guide, not a generative model. A production version requires privacy, security, regulatory, clinical and accessibility review.
+SWANIRMIT, its name, logo and tagline belong to the project owner.

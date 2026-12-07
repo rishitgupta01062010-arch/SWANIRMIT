@@ -1,82 +1,141 @@
 # SWANIRMIT — teacher handoff and access guide
 
-This project is an Expo / React Native app that also exports to a static website
-(`expo export --platform web`). Everything needed to open, run, test and publish it
-is in the source ZIP: `swanirmit-source-handoff.zip`.
+**Deployed build:** `2026.12.07-2` · **Production URL:** https://kitchencare-ai-de1ceg.freebuff.site
 
-## 1. What is in the ZIP
+This guide is for the teacher who will use SWANIRMIT in class. You do **not** need the
+source code, the Expo Go app, a developer's laptop, a backend, or any account to use the
+public app. It is an ordinary HTTPS website.
+
+---
+
+## 1. Open SWANIRMIT on an iPhone (Safari)
+
+1. Unlock the iPhone and open **Safari**.
+2. Type (or paste) this address in the address bar and tap **Go**:
+
+   `https://kitchencare-ai-de1ceg.freebuff.site`
+
+3. The welcome screen appears with the SWANIRMIT logo and the buttons
+   **“Start a wellness check”**, **“Add a display name (optional)”** and
+   **“Shared device? Clear saved checks”**.
+4. Tap **Start a wellness check** to begin. There is no sign-in, no email and no password.
+5. Answer the short questionnaire and tap through to the result. The result screen shows
+   the comfort plan, any kitchen options, and the safety notes for the answers given.
+
+The app works on the iPhone's mobile data as well as school Wi-Fi; it needs an internet
+connection only to load, because everything is hosted on Cloudflare's network.
+
+## 2. Add SWANIRMIT to the iPhone Home Screen (optional)
+
+This gives a one-tap icon, like an app, and opens the same public website.
+
+1. Open `https://kitchencare-ai-de1ceg.freebuff.site` in **Safari** (this must be Safari;
+   Chrome on iOS cannot add Home Screen icons).
+2. Tap the **Share** button (the square with an arrow pointing up) in the toolbar.
+3. Scroll the share sheet and tap **Add to Home Screen**.
+4. Keep the suggested name “SWANIRMIT” (or type your own) and tap **Add**.
+5. The SWANIRMIT icon now appears on the Home Screen. Opening it loads the live site.
+
+This is a bookmark-style icon, not an App Store install. It always opens the current
+published version; there is nothing to update by hand.
+
+## 3. Students and judges using it independently
+
+- Each student or judge opens the same URL on **their own phone**, or scans the printed
+  QR code, which must encode exactly:
+
+  `https://kitchencare-ai-de1ceg.freebuff.site`
+
+- Nothing needs to be installed, and no account, email or phone number is requested.
+- Each phone keeps its own saved checks. One student cannot see another student's
+  history on a different phone/browser.
+- The first screen offers **Start a wellness check** directly, so a visitor never has to
+  create a "demo profile" to reach the real questionnaire.
+- A short **“Privacy, in short”** card sits on the welcome screen, before a visitor starts.
+
+**Check before the session:** open `/version.json` on the URL and confirm
+`"buildId": "2026.12.07-2"`. The Profile tab also shows Build, Channel and Address.
+
+## 4. Privacy — what the app stores, and what it does not
+
+- **No compulsory account, email, phone number or password.** The optional display name
+  and email are only cosmetic labels on that device; the email is never sent anywhere.
+- **No central database of health answers.** Answers, the finished check summary, the
+  kitchen list and the optional profile are kept in the browser's local storage on that
+  device. Nothing is uploaded, and there is no backend or AI service in this build.
+- **Saved information is not automatically shared with the project owner.** The owner
+  cannot see a visitor's answers or history; there is no admin view.
+- **Shared-device limitation:** people using the **same browser on the same device** can
+  see the same saved checks. If a phone is passed between students, the previous
+  student's history is visible until it is cleared.
+  - Clear it from the welcome screen: **“Shared device? Clear saved checks”** →
+    confirm **“Clear saved checks”**. This removes the saved check summaries **and** any
+    unfinished answers. It does not touch the kitchen list, the optional display name,
+    or any other website's data.
+  - Or open **History → Clear history** to remove only the saved summaries.
+- **Hosting telemetry is separate from app data.** The site is served by Cloudflare,
+  which may keep standard request logs and its own performance measurements (IP address,
+  browser, time). The app itself adds no analytics, advertising or tracking code, and no
+  health answers leave the device.
+
+## 5. What is in the source ZIP
+
+`swanirmit-source-handoff.zip` — full source, for the teacher only. It is not needed to
+use the public app.
 
 | Path | What it is |
 | --- | --- |
-| `src/` | All application source: screens, the deterministic safety engine, the ingredient library, design tokens, local storage context |
+| `src/` | All application source: screens, the deterministic safety engine, ingredient library, design tokens, local storage context |
 | `assets/` | Icons, splash image, logo |
-| `docs/` | Competition pack: judge audit, business model, budget, pilot design, demo script, 12-slide presentation, judge questions, founder pitch, coverage report, clinical review pack, usability pilot, this guide |
-| `scripts/` | Engine test suite, reproduction test, deploy preparation, build/staging helpers |
-| `deploy/` | Web worker that serves the static export, plus its manifest |
-| `app.json`, `package.json`, `package-lock.json` | Expo/app configuration and the exact dependency lockfile |
+| `docs/` | Competition pack: judge audit, business model, budget, pilot design, demo script, presentation, judge questions, founder pitch, coverage report, clinical review pack, usability pilot, this guide, readiness report |
+| `scripts/` | Engine test suite, mismatch reproduction, deploy preparation, version writer, local server, handoff ZIP builder |
+| `deploy/` | The web worker that serves the static export, plus its manifest (no generated build) |
+| `app.json`, `package.json`, `package-lock.json` | Expo configuration and the exact dependency lockfile |
 | `tsconfig.json`, `eslint.config.js` | TypeScript and lint configuration |
-| `README.md`, `COMPETITION.md`, `PROGRESS.md` | Product README, competition summary, build/audit progress log |
+| `README.md`, `COMPETITION.md`, `PROGRESS.md` | Product README, competition summary, build/audit log |
 
-Deliberately **not** included: `node_modules/`, `.expo/`, `dist/`, `deploy/public/`
-(the generated build), screenshots, and any local environment or credential files.
-Nothing in the ZIP contains API keys, tokens or passwords — the app makes no network
-calls at all and has no backend or AI key.
+Deliberately **excluded**: `node_modules/`, `.expo/`, `dist/`, `deploy/public/` (generated
+build), screenshots, `.env` files, and any credential or token. The app makes no network
+calls with a key, and the project has no API secret.
 
-## 2. Open and run it
+## 6. Open and run the source (only if you want to)
 
-Requirements: Node.js 20 or newer. On Windows, plain PowerShell or Git Bash works.
-
-```bash
-npm install          # installs exactly the versions in package-lock.json
-npx expo start       # then press w for web, or scan the QR with Expo Go
-```
-
-Useful single commands:
+Requirements: Node.js 20 or newer.
 
 ```bash
-npx expo start --web        # run in a browser
-node scripts/engine-tests.mjs   # safety/coverage test suite (must exit 0)
-npx tsc --noEmit            # type check
-npx expo lint               # lint
-npx expo export --platform web  # build the static site into ./dist
+npm install                     # exact versions from package-lock.json
+npx expo start                  # press w for the web version
+node scripts/engine-tests.mjs   # safety suite, must exit 0
+npx tsc --noEmit                # type check
+npx expo lint                   # lint
+npx expo export --platform web  # static build into ./dist
 ```
 
-## 3. Where the safety logic lives
+## 7. Where the safety logic lives
 
-- `src/lib/wellness-engine.ts` — the deterministic rules engine. It is not AI and
-  makes no network requests. Emergency warning signs, headache red flags, fever in a
-  baby under 3 months, a severity of "Severe" and a duration over a week all withhold
-  kitchen preparations.
-- `scripts/engine-tests.mjs` — 28,000+ assertions over ~27,000 journeys. It fails the
-  run if any mild journey returns nothing or any emergency shows a preparation.
-- `scripts/repro-mismatch.mjs` — reproduces the reported cough/sneezing/sore-throat
-  scenario and prints the exact level and suggestions.
+- `src/lib/wellness-engine.ts` — the deterministic rules engine. Not AI, no network.
+  Emergency warning signs, headache red flags, fever in a baby under 3 months, severity
+  “Severe”, a duration over a week, allergies and infant honey risk all change or
+  withhold kitchen preparations.
+- `scripts/engine-tests.mjs` — 28,201 assertions across 27,360 journeys. It fails the run
+  if any mild journey returns nothing or any emergency shows a preparation.
 
-Changing the engine means changing those tests too. Do not weaken an emergency rule.
+Changing the engine means changing those tests too. Never weaken an emergency rule.
 
-## 4. How to publish an update
+## 8. Publishing an update (owner only)
 
 ```bash
 bash scripts/prepare-deploy.sh   # exports, stages deploy/public, writes version.json
 ```
 
-Then deploy the staged `deploy/` folder (worker + static assets + `version.json`).
-After publishing, open `/version.json` on the live URL: it returns the build ID and
-date that URL is actually running.
+Then deploy the staged `deploy/` folder (worker + static assets + `version.json`) and open
+`/version.json` on the live URL to confirm the build ID it is really running.
 
-## 5. Access options (read this before choosing)
+## 9. Honest limitations
 
-- **Google Drive (recommended, simplest):** the owner uploads
-  `swanirmit-source-handoff.zip` to a Drive folder and shares the *folder* with the
-  teacher's Google account as **Editor**. The teacher downloads the ZIP, unzips it
-  locally and works in their own editor. This is file sharing, **not** live
-  collaborative coding: two people editing at the same time will overwrite each
-  other's ZIPs, and nothing syncs automatically.
-- **Git (best for real collaboration, optional):** create a private repository, push
-  this source, and invite the teacher as a collaborator with write access. Do not put
-  any token or password in the repository or in chat. This project currently has no
-  git remote configured, so this is a new step, not an existing setup.
-- **Live co-editing in this workspace:** not available here — there is no invitation
-  or shared-workspace feature for this project. The ZIP is the supported handoff.
-
-Do not share `node_modules`, the build output, or any file with a personal credential.
+- **No real iPhone was available.** iPhone steps above follow the standard Safari
+  behaviour, but this build was tested in a 390×844 mobile Chromium viewport and over the
+  public HTTPS URL, not physically on iOS Safari.
+- **No clinical validation and no real-world pilot has taken place.** SWANIRMIT is
+  wellness education: it does not diagnose, treat, prescribe or replace medical care.
+- The source ZIP is a snapshot of this release; it is not a live collaborative workspace.

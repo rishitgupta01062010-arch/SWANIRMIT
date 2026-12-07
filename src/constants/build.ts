@@ -8,6 +8,6 @@
  */
 export const APP_NAME = 'SWANIRMIT';
 export const APP_VERSION = '1.0.0';
-export const BUILD_ID = '2026.12.07-1';
-export const BUILD_DATE = '2026-12-07T11:00:00+05:30';
+export const BUILD_ID = '2026.12.07-2';
+export const BUILD_DATE = '2026-12-07T16:30:00+05:30';
 export const BUILD_CHANNEL_LABEL = 'Release candidate — competition build';

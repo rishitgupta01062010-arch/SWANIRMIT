@@ -21,7 +21,7 @@ export default function HomeScreen() {
 
       <View style={styles.greeting}>
         <Text style={styles.eyebrow}>YOUR KITCHEN WELLNESS SPACE</Text>
-        <Text style={styles.title}>Good to see you,{'\n'}{firstName}.</Text>
+        <Text style={styles.title}>{profile ? `Good to see you,\n${firstName}.` : 'Welcome to your kitchen wellness space.'}</Text>
         <Text style={styles.copy}>Start with a safety-first check, then see which traditional preparations your own kitchen can support.</Text>
       </View>
 

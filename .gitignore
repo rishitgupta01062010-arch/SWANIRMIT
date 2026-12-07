@@ -41,3 +41,15 @@ example
 # generated native folders
 /ios
 /android
+
+# generated web build — recreate with `bash scripts/prepare-deploy.sh`
+deploy/public/
+
+# release artefacts and local snapshots
+swanirmit-source-handoff.zip
+swanirmit-deploy-*/
+.handoff-stage/
+
+# presentation renders and local screenshots
+swanirmit-deck-*.png
+docs/screenshots/

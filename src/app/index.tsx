@@ -1,16 +1,26 @@
 import { router } from 'expo-router';
+import { useSyncExternalStore, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card, PrimaryButton, SafetyNote, Screen, SwanLogo, TextButton } from '@/components/app-ui';
 import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
 
+/** Stable no-op subscription for the hydration flag below. */
+const subscribeToNothing = () => () => {};
+
 export default function WelcomeScreen() {
-  const { profile, ready } = useApp();
+  const { profile, ready, startFreshCheck, clearDraft, clearHistory } = useApp();
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  // The static export contains the loading screen. "mounted" is false while the
+  // HTML hydrates and true in the browser afterwards, so the first client render
+  // matches the exported markup instead of causing a hydration mismatch.
+  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
   // Local storage is read first. Showing the sign-in actions before it resolves
   // makes a returning visitor see the wrong screen for a moment.
-  if (!ready) {
+  if (!mounted || !ready) {
     return (
       <Screen contentStyle={styles.loading}>
         <SwanLogo size={132} />
@@ -44,15 +54,39 @@ export default function WelcomeScreen() {
         <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>No diagnosis, no medicine, no dosage advice</Text></View>
       </Card>
       <View style={styles.actions}>
-        {profile ? (
-          <PrimaryButton label="Continue to my kitchen" onPress={() => router.replace('/home')} />
-        ) : (
-          <>
-            <PrimaryButton label="Create demo profile" onPress={() => router.push('/auth?mode=signup')} />
-            <PrimaryButton label="Log in to demo" tone="light" onPress={() => router.push('/auth?mode=login')} />
-          </>
-        )}
+        <PrimaryButton label="Start a wellness check" onPress={() => { startFreshCheck(); router.replace('/home'); }} />
+        <PrimaryButton
+          label={profile ? 'Open my kitchen' : 'Add a display name (optional)'}
+          tone="light"
+          onPress={() => router.push(profile ? '/home' : '/auth?mode=signup')}
+        />
+        <Text style={styles.noAccount}>No account, email or password needed. The check opens straight into the real safety questionnaire.</Text>
       </View>
+      {confirmClear ? (
+        <View style={styles.clearBlock}>
+          <Text style={styles.clearText}>Remove every saved check and unfinished answer from this browser or device?</Text>
+          <View style={styles.clearRow}>
+            <View style={styles.clearHalf}><PrimaryButton label="Cancel" tone="light" onPress={() => setConfirmClear(false)} /></View>
+            <View style={styles.clearHalf}>
+              <PrimaryButton label="Clear saved checks" tone="danger" onPress={() => { void clearDraft(); void clearHistory(); setConfirmClear(false); }} />
+            </View>
+          </View>
+        </View>
+      ) : (
+        <TextButton label="Shared device? Clear saved checks" onPress={() => setConfirmClear(true)} />
+      )}
+      <Card style={styles.privacy}>
+        <Text style={styles.privacyTitle}>Privacy, in short</Text>
+        <Text style={styles.privacyText}>
+          Your answers, the short summary saved after each check, your kitchen list and any optional display name are kept only in this browser or device. There is no account, email, phone number or password, and no central database of health answers.
+        </Text>
+        <Text style={styles.privacyText}>
+          Saved information is not sent to, and is not automatically shared with, the project owner. Anyone using this same browser can see its saved checks — use “Shared device? Clear saved checks” before handing the device on.
+        </Text>
+        <Text style={styles.privacyText}>
+          Hosting: the site is served by Cloudflare, which may keep standard request logs and its own performance measurements (IP address, browser, time). The app itself adds no analytics, advertising or tracking code, and health answers never leave the device.
+        </Text>
+      </Card>
       <SafetyNote kind="warning">
         SWANIRMIT offers general wellness information about traditional home preparations. It is not a doctor, does not diagnose, and does not replace medical care.
       </SafetyNote>
@@ -80,4 +114,12 @@ const styles = StyleSheet.create({
   promiseIcon: { color: palette.leaf, fontSize: 13, fontWeight: '900' },
   promiseText: { color: palette.textMuted, fontFamily: font, fontSize: 14, lineHeight: 20, flex: 1 },
   actions: { gap: 10, borderRadius: radius.medium },
+  noAccount: { color: palette.textMuted, fontFamily: font, fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  clearBlock: { gap: 9, padding: 13, borderRadius: radius.medium, backgroundColor: palette.cream, borderWidth: 1, borderColor: palette.line },
+  clearText: { color: palette.text, fontFamily: font, fontSize: 13, lineHeight: 19 },
+  clearRow: { flexDirection: 'row', gap: 9 },
+  clearHalf: { flex: 1 },
+  privacy: { gap: 7, backgroundColor: palette.cream },
+  privacyTitle: { color: palette.forestDark, fontFamily: displayFont, fontSize: 15.5, fontWeight: '700' },
+  privacyText: { color: palette.textMuted, fontFamily: font, fontSize: 12, lineHeight: 17.5 },
 });

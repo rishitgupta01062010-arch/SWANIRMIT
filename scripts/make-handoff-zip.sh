@@ -19,6 +19,9 @@ cp -r src assets scripts docs deploy package.json package-lock.json app.json \
 # The generated web build is never shipped; it is rebuilt from source.
 rm -rf "$STAGE/deploy/public"
 
+# Screenshots are presentation material from older builds; keep the ZIP to text source.
+rm -rf "$STAGE/docs/screenshots"
+
 # Include the rendered deck as a competition material.
 cp swanirmit-deck-preview.html "$STAGE/docs/06-presentation-12-slides-preview.html"
 

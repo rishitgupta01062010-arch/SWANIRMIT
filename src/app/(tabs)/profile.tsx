@@ -31,7 +31,7 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.heading}>
-        <Text style={styles.eyebrow}>DEMO PROFILE</Text>
+        <Text style={styles.eyebrow}>{profile ? 'DEMO PROFILE' : 'THIS BROWSER'}</Text>
         <Text style={styles.title}>{profile?.name || 'Guest'}</Text>
         <Text style={styles.email}>{profile?.email || 'Local device profile'}</Text>
       </View>
@@ -81,7 +81,9 @@ export default function ProfileScreen() {
 
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Your data</Text>
-        <Text style={styles.cardCopy}>Your profile, kitchen inventory and check history are stored only in this browser or device. There is no production account, no password, no cloud copy and no analytics or advertising tracker in this build.</Text>
+        <Text style={styles.cardCopy}>Your profile, kitchen inventory, unfinished answers and check history are stored only in this browser or device. There is no production account, no password, no central database and no cloud copy. The app adds no analytics or advertising tracker.</Text>
+        <Text style={styles.cardCopy}>If several people use this browser, they can see the same saved checks. Clear them from the welcome screen (“Shared device? Clear saved checks”) or from History before handing the device on.</Text>
+        <Text style={styles.cardCopy}>The site is served by Cloudflare, which may keep standard request logs and its own performance measurements (IP address, browser and time). That is hosting infrastructure, not app data.</Text>
       </Card>
 
       <Card style={styles.card}>
@@ -103,7 +105,7 @@ export default function ProfileScreen() {
       </Card>
 
       <SafetyNote kind="warning">General wellness information — not diagnosis, emergency assessment or treatment.</SafetyNote>
-      <PrimaryButton label="Sign out of demo" tone="light" onPress={() => void leave()} />
+      {profile ? <PrimaryButton label="Sign out of demo" tone="light" onPress={() => void leave()} /> : null}
     </Screen>
   );
 }
