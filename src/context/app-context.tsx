@@ -145,7 +145,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (stored[INVENTORY_KEY]) setInventory(JSON.parse(stored[INVENTORY_KEY]));
         if (stored[DRAFT_KEY]) {
           const parsedDraft = JSON.parse(stored[DRAFT_KEY]);
-          if (parsedDraft && typeof parsedDraft === 'object' && Array.isArray(parsedDraft.symptoms)) setDraft(normalizeDraft(parsedDraft));
+          if (parsedDraft && typeof parsedDraft === 'object' && Array.isArray(parsedDraft.symptoms)) {
+            setDraft(normalizeDraft(parsedDraft));
+            // A restored draft belongs to a result the user is viewing, so
+            // opening the questionnaire must re-offer those answers. Without this
+            // the restored `editing` flag would stay false and the next open would
+            // start blank, silently discarding the answers that produced the result.
+            setEditing(true);
+          }
           if (stored[DRAFT_SAVED_KEY]) setDraftSavedAt(stored[DRAFT_SAVED_KEY]);
         }
         if (stored[HISTORY_KEY]) {

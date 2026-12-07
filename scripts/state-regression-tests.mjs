@@ -167,6 +167,48 @@ for (const [name, warningSigns] of Object.entries(emergencies)) {
   check('round-tripped draft is Level A', run(seed.answers).level === 'A');
 }
 
+// ── 11. Restoring an in-progress draft must offer its answers for editing ──
+
+// The app restores an in-progress draft from local storage when a visitor returns
+// or refreshes. That draft belongs to a result they are looking at, so opening the
+// questionnaire must re-offer those answers. Only a brand-new check (which starts
+// by clearing the draft) should begin empty.
+//
+// The rule lives in how draft restore initialises the editing flag, not in the
+// pure state module, so it is asserted against the app source; the rest is
+// asserted on the state module's behaviour.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const appSource = readFileSync(join(here, '..', 'src', 'context', 'app-context.tsx'), 'utf8');
+const questionnaireSource = readFileSync(join(here, '..', 'src', 'app', 'questionnaire.tsx'), 'utf8');
+
+// The restore block: the draft is stored, then editing is enabled. The assertion
+// is scoped to that block so it cannot be satisfied by beginEditAnswers later in
+// the file (which would let the bug pass).
+const restoreIndex = appSource.indexOf("if (parsedDraft && typeof parsedDraft === 'object' && Array.isArray(parsedDraft.symptoms))");
+const restoreBlock = restoreIndex >= 0 ? appSource.slice(restoreIndex, restoreIndex + 1400) : '';
+
+check('draft restore is recognised in the source', restoreIndex >= 0);
+check('draft restore enables editing so answers are re-offered', /setDraft\(normalizeDraft\(parsedDraft\)\)/.test(restoreBlock) && /setEditing\(true\)/.test(restoreBlock));
+check('questionnaire seeds from the draft only while editing', /seedAssessment\(\s*editing\s*\?\s*draft\s*:\s*null\s*\)/.test(questionnaireSource));
+check('starting fresh clears the stored draft first', /startFreshCheck[\s\S]{0,300}clearDraft\(/.test(appSource));
+
+{
+  const savedDraft = JSON.parse(JSON.stringify(mild));
+  const restored = seedAssessment(savedDraft); // editing is true after a restore
+  check('restored draft pre-fills its answers', restored.answers.symptoms.join() === 'Sore throat');
+  check('restored draft keeps severity and duration', restored.answers.severity === 'Mild' && restored.answers.duration === 'Today');
+  check('restored draft carries no emergency sign over', restored.answers.warningSigns.length === 0);
+  check('restored draft does not claim old emergency signs as current', restored.carriedEmergencySigns.length === 0);
+
+  const fresh = seedAssessment(null); // a brand-new check
+  check('a new check starts blank', fresh.answers.symptoms.length === 0 && fresh.answers.severity === '');
+  check('a new check carries nothing', fresh.carriedEmergencySigns.length === 0);
+}
+
 // ── Report ─────────────────────────────────────────────────────────────────
 if (failures.length) {
   console.error(`FAILED ${failures.length} check(s):`);
