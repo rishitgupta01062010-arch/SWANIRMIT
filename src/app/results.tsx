@@ -178,9 +178,19 @@ export default function ResultsScreen() {
 
   const urgent = result.level === 'C';
 
+  /**
+   * Browser Back from a result must not strand the user on a blank questionnaire:
+   * returning re-opens the answers that produced this result, so they stay visible
+   * and editable instead of silently deciding nothing.
+   */
+  const goBack = () => {
+    beginEditAnswers();
+    router.replace('/questionnaire');
+  };
+
   return (
     <Screen>
-      <BackButton onPress={() => router.back()} />
+      <BackButton onPress={goBack} />
 
       <View style={styles.heading}>
         <Text style={[styles.eyebrow, urgent && styles.eyebrowUrgent]}>
