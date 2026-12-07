@@ -1,6 +1,6 @@
 # SWANIRMIT — teacher handoff and access guide
 
-**Deployed build:** `2026.12.07-2` · **Production URL:** https://kitchencare-ai-de1ceg.freebuff.site
+**Deployed build:** `2026.12.07-5` · **GitHub release:** `v1.0.2` · **Production URL:** https://kitchencare-ai-de1ceg.freebuff.site
 
 This guide is for the teacher who will use SWANIRMIT in class. You do **not** need the
 source code, the Expo Go app, a developer's laptop, a backend, or any account to use the
@@ -54,7 +54,7 @@ published version; there is nothing to update by hand.
 - A short **“Privacy, in short”** card sits on the welcome screen, before a visitor starts.
 
 **Check before the session:** open `/version.json` on the URL and confirm
-`"buildId": "2026.12.07-2"`. The Profile tab also shows Build, Channel and Address.
+`"buildId": "2026.12.07-5"`. The Profile tab also shows Build, Channel and Address.
 
 ## 4. Privacy — what the app stores, and what it does not
 
@@ -106,7 +106,9 @@ Requirements: Node.js 20 or newer.
 npm install                     # exact versions from package-lock.json
 npx expo start                  # press w for the web version
 node scripts/engine-tests.mjs   # safety suite, must exit 0
-npx tsc --noEmit                # type check
+node scripts/state-regression-tests.mjs   # questionnaire state, must exit 0
+node scripts/questionnaire-matrix-audit.mjs # full matrix, must exit 0
+npx tsc --noEmit
 npx expo lint                   # lint
 npx expo export --platform web  # static build into ./dist
 ```
@@ -119,6 +121,9 @@ npx expo export --platform web  # static build into ./dist
   withhold kitchen preparations.
 - `scripts/engine-tests.mjs` — 28,201 assertions across 27,360 journeys. It fails the run
   if any mild journey returns nothing or any emergency shows a preparation.
+- `scripts/questionnaire-matrix-audit.mjs` — all 19,205 questionnaire combinations.
+- `scripts/state-regression-tests.mjs` — 95 checks on questionnaire state, result routing
+  and the restored-draft behaviour.
 
 Changing the engine means changing those tests too. Never weaken an emergency rule.
 
@@ -133,9 +138,14 @@ Then deploy the staged `deploy/` folder (worker + static assets + `version.json`
 
 ## 9. Honest limitations
 
-- **No real iPhone was available.** iPhone steps above follow the standard Safari
-  behaviour, but this build was tested in a 390×844 mobile Chromium viewport and over the
-  public HTTPS URL, not physically on iOS Safari.
+- **No physical phone was available.** iPhone steps above follow standard Safari
+  behaviour, and the Android steps mirror them; but this build was tested in a 390×844
+  mobile Chromium viewport and over the public HTTPS URL, not physically on iOS Safari
+  or Android Chrome. Device-specific results must be marked NOT PERFORMED by the teacher
+  until they run the checklist.
+- **Restored answers:** refreshing while on a result now re-offers the previous answers
+  when the questionnaire is reopened, instead of starting blank. This was fixed in
+  build `2026.12.07-5`.
 - **No clinical validation and no real-world pilot has taken place.** SWANIRMIT is
   wellness education: it does not diagnose, treat, prescribe or replace medical care.
 - The source ZIP is a snapshot of this release; it is not a live collaborative workspace.
