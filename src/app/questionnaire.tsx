@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BackButton, Card, PrimaryButton, SafetyNote, Screen } from '@/components/app-ui';
 import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
+import { seedAssessment, toggleSymptom } from '@/lib/questionnaire-state';
 import { AgeRange, HEADACHE_WARNING_SIGNS, Questionnaire, SYMPTOMS, WARNING_SIGNS } from '@/lib/wellness-engine';
 
 type StepKey = 'safety' | 'symptoms' | 'headache' | 'timeline' | 'severity' | 'age' | 'allergies' | 'context' | 'medication';
@@ -21,7 +22,6 @@ const STEP_TITLES: Record<StepKey, string> = {
 };
 
 const ages: AgeRange[] = ['Under 3 months', '3–11 months', '1–5 years', '6–17 years', '18–64 years', '65+ years'];
-const blank: Questionnaire = { warningSigns: [], headacheWarningSigns: [], symptoms: [], duration: '', severity: '', ageRange: '', allergies: '', conditions: '', pregnancy: '', medications: '' };
 
 function Option({ label, selected, onPress, detail }: { label: string; selected: boolean; onPress: () => void; detail?: string }) {
   return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={onPress} style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && styles.pressed]}><View style={[styles.checkbox, selected && styles.checkboxSelected]}>{selected ? <Text style={styles.tick}>✓</Text> : null}</View><View style={styles.optionCopy}><Text style={[styles.optionTitle, selected && styles.optionTitleSelected]}>{label}</Text>{detail ? <Text style={styles.optionDetail}>{detail}</Text> : null}</View></Pressable>;
@@ -30,10 +30,12 @@ function Option({ label, selected, onPress, detail }: { label: string; selected:
 export default function QuestionnaireScreen() {
   const { setDraft, draft, editing } = useApp();
   const [step, setStep] = useState(0);
-  // A fresh check always starts blank. Answers are only pre-filled when the user
-  // chose "Change my answers" from a result, so an old or accidental selection is
-  // visible and removable instead of silently deciding the outcome.
-  const [data, setData] = useState<Questionnaire>(() => (editing && draft ? draft : blank));
+  // A fresh check always starts blank. Ordinary answers are only pre-filled when
+  // the user chose "Change my answers" from a result. Emergency selections are
+  // never carried over: they must be made again for this check, so a tick left on
+  // an earlier assessment can never decide a new result.
+  const [seed] = useState(() => seedAssessment(editing ? draft : null));
+  const [data, setData] = useState<Questionnaire>(seed.answers);
 
   const hasHeadache = data.symptoms.includes('Headache') || data.symptoms.includes('Mild tension-type headache');
   const steps = useMemo<StepKey[]>(
@@ -45,7 +47,11 @@ export default function QuestionnaireScreen() {
   const progress = `${((index + 1) / steps.length) * 100}%`;
 
   const toggleList = (key: 'warningSigns' | 'headacheWarningSigns' | 'symptoms', value: string) =>
-    setData((prev) => ({ ...prev, [key]: prev[key].includes(value) ? prev[key].filter((item) => item !== value) : [...prev[key], value] }));
+    setData((prev) =>
+      key === 'symptoms'
+        ? toggleSymptom(prev, value)
+        : { ...prev, [key]: prev[key].includes(value) ? prev[key].filter((item) => item !== value) : [...prev[key], value] },
+    );
 
   const canAdvance = current !== 'symptoms' || data.symptoms.length > 0;
   const continueCheck = () => {
@@ -72,6 +78,11 @@ export default function QuestionnaireScreen() {
         <View style={styles.block}>
           <Text style={styles.title}>First, a quick safety check.</Text>
           <Text style={styles.copy}>Select anything happening now. If you are unsure, it is safest to get urgent medical guidance.</Text>
+          {seed.carriedEmergencySigns.length ? (
+            <SafetyNote kind="warning">
+              Emergency signs are asked again for every check. Your last check recorded: {seed.carriedEmergencySigns.join(', ')}. Please select anything happening now.
+            </SafetyNote>
+          ) : null}
           <Card style={styles.options}>{WARNING_SIGNS.map((item) => <Option key={item} label={item} selected={data.warningSigns.includes(item)} onPress={() => toggleList('warningSigns', item)} />)}</Card>
           <SafetyNote kind="urgent">If any warning sign is present, SWANIRMIT stops home suggestions and points you to urgent in-person help.</SafetyNote>
         </View>

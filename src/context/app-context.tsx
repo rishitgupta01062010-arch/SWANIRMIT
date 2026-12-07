@@ -221,7 +221,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const beginEditAnswers = useCallback(() => setEditing(true), []);
-  const startFreshCheck = useCallback(() => setEditing(false), []);
+  /**
+   * A brand-new check resets the editing flag and discards the previous draft, so
+   * an old assessment can never be re-shown by /results or pre-filled into the
+   * questionnaire after the user has started again.
+   */
+  const startFreshCheck = useCallback(() => {
+    setEditing(false);
+    void clearDraft();
+  }, [clearDraft]);
 
   const value = useMemo(
     () => ({ ready, profile, inventory, history, draft, draftSavedAt, editing, beginEditAnswers, startFreshCheck, signIn, signOut, toggleIngredient, addIngredient, setDraft: commitDraft, clearDraft, clearHistory, saveCheck }),
