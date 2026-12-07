@@ -1,14 +1,27 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Card, PrimaryButton, SafetyNote, Screen, SwanLogo } from '@/components/app-ui';
 import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
+import { APP_NAME, APP_VERSION, BUILD_DATE, BUILD_ID, BUILD_CHANNEL_LABEL } from '@/constants/build';
+import { refreshAppAssets } from '@/lib/refresh-app';
 import { AI_BACKEND_STATUS } from '@/services/ai-backend';
 
 export default function ProfileScreen() {
   const { profile, signOut } = useApp();
   const leave = async () => { await signOut(); router.replace('/'); };
+  const hostname = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hostname : '';
+  const isLocalHost = !hostname || hostname === 'localhost' || hostname === '127.0.0.1' || /^10\./.test(hostname) || /^192\.168\./.test(hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
+  const channel = Platform.OS !== 'web' ? 'Native app build' : isLocalHost ? 'Development build — local server' : 'Published build';
+  const buildRows: { label: string; value: string }[] = [
+    { label: 'App name', value: APP_NAME },
+    { label: 'Version', value: APP_VERSION },
+    { label: 'Build', value: BUILD_ID },
+    { label: 'Built', value: new Date(BUILD_DATE).toLocaleString() },
+    { label: 'Channel', value: channel },
+    ...(Platform.OS === 'web' && hostname ? [{ label: 'Address', value: hostname }] : []),
+  ];
   return (
     <Screen>
       <View style={styles.brandBlock}>
@@ -76,6 +89,19 @@ export default function ProfileScreen() {
         <Text style={styles.cardCopy}>{AI_BACKEND_STATUS} All matching and assistant answers are generated locally from a small, hand-written guide.</Text>
       </Card>
 
+      <Card style={styles.card}>
+        <Text style={styles.cardTitle}>App &amp; build</Text>
+        {buildRows.map((row) => (
+          <View key={row.label} style={styles.buildRow}>
+            <Text style={styles.buildLabel}>{row.label}</Text>
+            <Text style={styles.buildValue}>{row.value}</Text>
+          </View>
+        ))}
+        <Text style={styles.cardCopy}>{BUILD_CHANNEL_LABEL}. Before a demo, check that both phones show the same Build value — if they differ, one is on an older release.</Text>
+        {Platform.OS === 'web' ? <PrimaryButton label="Refresh app assets" tone="light" onPress={() => void refreshAppAssets()} /> : null}
+        <Text style={styles.buildHint}>Clears cached app files and reloads. Your profile, kitchen list and check history are kept.</Text>
+      </Card>
+
       <SafetyNote kind="warning">General wellness information — not diagnosis, emergency assessment or treatment.</SafetyNote>
       <PrimaryButton label="Sign out of demo" tone="light" onPress={() => void leave()} />
     </Screen>
@@ -94,6 +120,10 @@ const styles = StyleSheet.create({
   cardTitle: { color: palette.forestDark, fontSize: 16, fontWeight: '700', fontFamily: displayFont },
   cardCopy: { color: palette.textMuted, fontFamily: font, fontSize: 14, lineHeight: 21 },
   signature: { color: palette.brown, fontFamily: displayFont, fontSize: 14, fontStyle: 'italic', marginTop: 4 },
+  buildRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingVertical: 3 },
+  buildLabel: { color: palette.textMuted, fontFamily: font, fontSize: 12.5 },
+  buildValue: { flex: 1, textAlign: 'right', color: palette.forestDark, fontFamily: font, fontSize: 12.5, fontWeight: '700' },
+  buildHint: { color: palette.textSoft, fontFamily: font, fontSize: 11, lineHeight: 16 },
   languageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 3 },
   languageChip: { paddingVertical: 6, paddingHorizontal: 11, borderRadius: radius.pill, backgroundColor: palette.leafSoft, borderWidth: 1, borderColor: 'rgba(92,139,60,0.22)' },
   languageChipText: { color: palette.forest, fontFamily: font, fontSize: 11, fontWeight: '700' },

@@ -117,7 +117,7 @@ function emergencyExample() {
 }
 
 export default function DemoScreen() {
-  const { inventory, profile } = useApp();
+  const { inventory, profile, startFreshCheck } = useApp();
   const [index, setIndex] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const step = STEPS[index];
@@ -206,6 +206,7 @@ export default function DemoScreen() {
             label={step.action}
             onPress={() => {
               if (stepRoute === '/recipe/ginger-lemon-sipper') router.push({ pathname: '/recipe/[id]', params: { id: 'ginger-lemon-sipper' } });
+              else if (stepRoute === '/questionnaire') { startFreshCheck(); router.push('/questionnaire'); }
               else router.push(stepRoute as '/inventory');
             }}
           />

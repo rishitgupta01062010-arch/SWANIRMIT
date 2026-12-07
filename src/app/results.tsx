@@ -138,7 +138,7 @@ function PreparationCard({ suggestion }: { suggestion: Suggestion }) {
 }
 
 export default function ResultsScreen() {
-  const { draft, inventory, saveCheck, clearDraft } = useApp();
+  const { draft, inventory, saveCheck, clearDraft, draftSavedAt, beginEditAnswers, startFreshCheck } = useApp();
   const saved = useRef(false);
   const result = draft ? evaluateWellness(draft, inventory) : null;
 
@@ -159,8 +159,9 @@ export default function ResultsScreen() {
       urgent: result.urgent,
       status,
       ...(withholdReason ? { withholdReason } : {}),
+      ...(draftSavedAt ? { draftSavedAt } : {}),
     });
-  }, [draft, result, saveCheck]);
+  }, [draft, result, saveCheck, draftSavedAt]);
 
   if (!draft || !result) {
     return (
@@ -169,7 +170,7 @@ export default function ResultsScreen() {
         <Card>
           <Text style={styles.emptyTitle}>No check in progress</Text>
           <Text style={styles.noneCopy}>Start a short wellness check to see kitchen options and comfort guidance.</Text>
-          <TextButton label="Start a wellness check" onPress={() => router.replace('/questionnaire')} />
+          <TextButton label="Start a wellness check" onPress={() => { startFreshCheck(); router.replace('/questionnaire'); }} />
         </Card>
       </Screen>
     );
@@ -202,6 +203,28 @@ export default function ResultsScreen() {
           {[draft.severity && `${draft.severity} intensity`, draft.duration && `started ${draft.duration.toLowerCase()}`, draft.ageRange].filter(Boolean).join(' · ')}
         </Text>
         {draft.allergies.trim() ? <Text style={styles.answerMeta}>Allergies noted: {draft.allergies.trim()}</Text> : null}
+        {draft.warningSigns.length ? (
+          <View style={styles.flagBlock}>
+            <Text style={styles.flagLabel}>EMERGENCY SIGNS YOU SELECTED</Text>
+            <View style={styles.pillRow}>
+              {draft.warningSigns.map((sign) => (
+                <View key={sign} style={styles.flagChip}><Text style={styles.flagChipText}>{sign}</Text></View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {draft.headacheWarningSigns.length ? (
+          <View style={styles.flagBlock}>
+            <Text style={styles.flagLabel}>HEADACHE RED FLAGS YOU SELECTED</Text>
+            <View style={styles.pillRow}>
+              {draft.headacheWarningSigns.map((sign) => (
+                <View key={sign} style={styles.flagChip}><Text style={styles.flagChipText}>{sign}</Text></View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {draftSavedAt ? <Text style={styles.answerMeta}>Answers recorded {new Date(draftSavedAt).toLocaleString()}</Text> : null}
+        <TextButton label="Change my answers" onPress={() => { beginEditAnswers(); router.push('/questionnaire'); }} />
       </Card>
 
       {result.withholdReason ? (
@@ -338,6 +361,10 @@ const styles = StyleSheet.create({
   answerChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   answerChipText: { color: palette.forestDark, fontFamily: font, fontSize: 12, fontWeight: '700' },
   answerMeta: { color: palette.textMuted, fontFamily: font, fontSize: 12, lineHeight: 17 },
+  flagBlock: { gap: 5, paddingTop: 2 },
+  flagLabel: { color: palette.red, fontFamily: font, fontSize: 9.5, fontWeight: '800', letterSpacing: 1 },
+  flagChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: palette.redSoft, borderWidth: 1, borderColor: 'rgba(168,58,50,0.24)' },
+  flagChipText: { color: '#6B2522', fontFamily: font, fontSize: 12, fontWeight: '700' },
   cardTitle: { color: palette.forestDark, fontFamily: displayFont, fontSize: 17, fontWeight: '700' },
   sectionIntro: { color: palette.textMuted, fontFamily: font, fontSize: 13, lineHeight: 19 },
   bulletRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },

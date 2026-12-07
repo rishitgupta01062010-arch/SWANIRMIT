@@ -7,7 +7,7 @@ import { displayFont, font, palette } from '@/constants/design';
 import { describeCheck, useApp } from '@/context/app-context';
 
 export default function HistoryScreen() {
-  const { history, clearHistory } = useApp();
+  const { history, clearHistory, startFreshCheck } = useApp();
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -43,7 +43,7 @@ export default function HistoryScreen() {
             When you finish a wellness check, a short summary appears here — the symptoms you chose, the care level and the
             preparations that were suggested or withheld.
           </Text>
-          <PrimaryButton label="Start a wellness check" tone="light" onPress={() => router.push('/questionnaire')} />
+          <PrimaryButton label="Start a wellness check" tone="light" onPress={() => { startFreshCheck(); router.push('/questionnaire'); }} />
         </Card>
       )}
 

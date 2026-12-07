@@ -28,9 +28,12 @@ function Option({ label, selected, onPress, detail }: { label: string; selected:
 }
 
 export default function QuestionnaireScreen() {
-  const { setDraft } = useApp();
+  const { setDraft, draft, editing } = useApp();
   const [step, setStep] = useState(0);
-  const [data, setData] = useState<Questionnaire>(blank);
+  // A fresh check always starts blank. Answers are only pre-filled when the user
+  // chose "Change my answers" from a result, so an old or accidental selection is
+  // visible and removable instead of silently deciding the outcome.
+  const [data, setData] = useState<Questionnaire>(() => (editing && draft ? draft : blank));
 
   const hasHeadache = data.symptoms.includes('Headache') || data.symptoms.includes('Mild tension-type headache');
   const steps = useMemo<StepKey[]>(

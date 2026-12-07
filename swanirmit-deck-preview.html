@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWANIRMIT — Competition Deck (12 slides) — Visual Preview</title>
+<style>
+  :root {
+    --ink: #1a1a1d;
+    --soft: #5c5c66;
+    --accent: #5e774e;
+    --accent-soft: #e5e9e3;
+    --paper: #ffffff;
+    --tint: #e5e9e3;
+    --warn: #8f5a16;
+    --warn-bg: #fbeed4;
+    --danger: #7a2e2e;
+    --danger-bg: #f7e0e0;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #f4f4f6;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 { margin: 0; font-weight: 600; color: var(--ink); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .page-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+  .page-top h1 { font-size: 22px; }
+  .page-top .meta { color: var(--soft); font-size: 13px; }
+  .note { background: #f1f3f1; border-left: 3px solid var(--accent); padding: 10px 12px; margin: 0 0 14px; font-size: 13px; color: #3a4a34; }
+  .slides { display: flex; flex-direction: column; gap: 14px; }
+  .slide {
+    background: var(--paper);
+    border: 1px solid #d8d8dc;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  /* 16:9 frame */
+  .frame {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%; /* 16:9 */
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .stage {
+    position: absolute; inset: 0;
+    padding: 48px 56px;
+    display: flex; flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  /* Title slide */
+  .slide-title .stage { justify-content: center; align-items: center; text-align: center; }
+  .slide-title .eyebrow { letter-spacing: 0.28em; text-transform: uppercase; font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+  .slide-title h2 { font-size: 56px; font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 14px; line-height: 1.05; }
+  .slide-title .subtitle { font-size: 20px; color: var(--soft); max-width: 560px; line-height: 1.45; }
+  .slide-title .tagline { margin-top: 26px; font-size: 13px; color: var(--soft); letter-spacing: 0.14em; text-transform: uppercase; }
+  /* Title + body */
+  .slide-title-body .stage { align-items: flex-start; }
+  .slide-title-body .eyebrow { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+  .slide-title-body h2 { font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 700; line-height: 1.15; margin-bottom: 22px; max-width: 900px; }
+  .slide-title-body ul { margin: 0; padding: 0; list-style: none; }
+  .slide-title-body li { position: relative; padding-left: 22px; margin-bottom: 11px; font-size: 18px; line-height: 1.45; color: var(--ink); }
+  .slide-title-body li:before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+  /* Two column */
+  .slide-two-col .stage { align-items: stretch; }
+  .slide-two-col .eyebrow { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+  .slide-two-col h2 { font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 700; line-height: 1.15; margin-bottom: 20px; max-width: 900px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; flex: 1; }
+  .col { background: var(--tint); border: 1px solid var(--accent-soft); border-radius: 6px; padding: 18px 20px; }
+  .col h3 { font-size: 16px; margin-bottom: 10px; color: var(--ink); font-weight: 600; }
+  .col ul { margin: 0; padding: 0; list-style: none; }
+  .col li { padding-left: 16px; margin-bottom: 6px; font-size: 15px; line-height: 1.4; color: var(--ink); }
+  .col li:before { content: "•"; color: var(--accent); margin-left: -12px; }
+  /* Chart */
+  .slide-chart .stage { align-items: flex-start; }
+  .slide-chart .eyebrow { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+  .slide-chart h2 { font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 700; line-height: 1.15; margin-bottom: 20px; max-width: 900px; }
+  .chart-wrap { background: var(--tint); border: 1px solid var(--accent-soft); border-radius: 6px; padding: 16px 18px 10px; flex: 1; }
+  .chart-title { font-size: 13px; color: var(--soft); margin-bottom: 10px; font-weight: 500; }
+  .bar-group { display: flex; flex-direction: column; gap: 9px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-label { width: 130px; font-size: 13px; color: var(--ink); text-align: right; }
+  .bar-track { flex: 1; height: 18px; background: #ececec; border-radius: 3px; position: relative; overflow: hidden; }
+  .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 3px; }
+  .bar-val { width: 70px; font-size: 13px; color: var(--ink); font-weight: 500; }
+  .chart-legend { margin-top: 12px; font-size: 13px; color: var(--soft); }
+  .chart-foot { margin-top: 14px; font-size: 13px; color: var(--soft); }
+  .slide-foot { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--accent-soft); font-size: 11px; color: var(--soft); letter-spacing: 0.04em; }
+  .slide-notes { margin-top: 8px; font-size: 12px; color: var(--soft); font-style: italic; line-height: 1.45; }
+  .slide-id { font-size: 11px; color: var(--soft); letter-spacing: 0.06em; margin-bottom: 4px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
+  .warn-eyebrow { color: var(--warn); }
+  .danger-eyebrow { color: var(--danger); }
+  .chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 5px; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .chip-level { background: var(--danger-bg); color: var(--danger); border: 1px solid #e6c2c2; }
+  .chip-urgent { background: var(--warn-bg); color: var(--warn); border: 1px solid #ecd9a8; }
+  .chip-action { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-soft); }
+  .section-label { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; border-bottom: 1px solid var(--accent-soft); padding-bottom: 4px; }
+  .item { margin-bottom: 9px; font-size: 14px; line-height: 1.45; }
+  .item-num { font-weight: 700; color: var(--ink); margin-right: 6px; }
+  .item-x { color: var(--danger); margin-right: 4px; font-weight: 700; }
+  .footnote { font-size: 12px; color: var(--soft); border-left: 2px solid var(--accent-soft); padding-left: 8px; margin-top: 10px; }
+  .small { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-top">
+    <h1>SWANIRMIT — Competition Deck (12 slides) — Visual Preview</h1>
+    <div class="meta">Rendered from actual deck JSON · 16:9 · revision 5</div>
+  </div>
+  <div class="note">This is a stand-alone visual render of the 12-slide competition deck, built from the deck's own slide data (titles, body text, chart values, speaker-note summaries). It is not the Freebuff artifact viewer. Inspect each slide for text overflow, alignment, font sizes, readability, branding consistency and layout integrity. Honest limitation: this render is checked here; pixel-perfect fidelity to the Freebuff slide theme is not claimed.</div>
+
+<div class="slides">
+
+<!-- Slide 1: cover -->
+<div class="slide slide-title">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Made at Home, Crafted with Purpose!</div>
+    <h2>SWANIRMIT</h2>
+    <div class="subtitle">India's kitchen knowledge, with its safety layer.</div>
+    <div class="tagline">SWANIRMIT · Made at Home, Crafted with Purpose!</div>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 1 / 12</span><strong>cover</strong> — Title. Speaker notes: Open with the question: how many of you learned a home remedy from a parent or grandparent? Then ask who was taught exactly who should NOT use it. That silence is the problem.</div>
+</div>
+
+<!-- Slide 2: problem -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">The gap is judgement, not information</div>
+    <h2>The remedy is familiar. The safety check is missing.</h2>
+    <ul>
+      <li>Home advice travels through family, messages and video</li>
+      <li>Rarely: who should avoid it, or when to stop</li>
+      <li>"Traditional" and "proven" get mixed together</li>
+      <li>The gap is judgement, not information</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 2 / 12</span><strong>problem</strong> — Title and body. Speaker notes: India already has enormous household knowledge. The gap is a consistent safety layer: allergies, age, pregnancy, medicines and the warning signs that mean stop. Do not cite a statistic that has not been collected.</div>
+</div>
+
+<!-- Slide 3: why -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Ordinary household situations, not exotic edge cases</div>
+    <h2>A wrong preparation is a trust problem</h2>
+    <ul>
+      <li>Honey is unsafe under 12 months</li>
+      <li>Some ingredients interact with medicines</li>
+      <li>Some headaches need urgent care, not a drink</li>
+      <li>Confusion erodes trust in tradition and medicine</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 3 / 12</span><strong>why</strong> — Title and body. Speaker notes: These are ordinary household situations, not exotic edge cases. Getting them wrong can delay care. That is why the product can say no. Verify the infant honey warning with an official paediatric source before presenting any figure.</div>
+</div>
+
+<!-- Slide 4: solution -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">A decision-support layer for everyday kitchen practice</div>
+    <h2>A safety-first kitchen companion</h2>
+    <ul>
+      <li>15 everyday ingredients, documented honestly</li>
+      <li>14 guided preparations and practices</li>
+      <li>No empty results: every check returns a preparation or a comfort plan</li>
+      <li>Three care levels: mild · evaluation needed · emergency</li>
+      <li>Tradition, food practice and evidence kept separate</li>
+      <li>Free, local-first, no account required</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 4 / 12</span><strong>solution</strong> — Title and body. Speaker notes: SWANIRMIT is not a remedy app. It is a decision-support layer for everyday kitchen practice, built to refuse when refusal is the responsible answer. Be specific about the fix: the first version left ordinary users with dead ends. The engine now separates six decisions — is a preparation suitable, is food comfort suitable, is self-care suitable, is one ingredient unsuitable, is evaluation needed, is it an emergency — so an allergy or a missing ingredient removes one option, not the whole result.</div>
+</div>
+
+<!-- Slide 5: walkthrough -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Three minutes, one real journey</div>
+    <h2>Three minutes, one real journey</h2>
+    <ul>
+      <li>1. Create a local demo profile</li>
+      <li>2. Mark the kitchen and see its potential</li>
+      <li>3. Complete one mild wellness check</li>
+      <li>4. Follow a guided preparation</li>
+      <li>5. See Comfort &amp; Care when a preparation is withheld</li>
+      <li>6. Watch the app refuse an emergency</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 5 / 12</span><strong>walkthrough</strong> — Title and body. Speaker notes: Run the live demo from docs/05-demo-script.md. End on the seizure refusal and pause. If the network fails, say so and use screenshots — do not claim the live app is working.</div>
+</div>
+
+<!-- Slide 6: innovation -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">The discipline, not the list, is the innovation</div>
+    <h2>Responsible by design, not by disclaimer</h2>
+    <ul>
+      <li>Refusal is a first-class feature</li>
+      <li>No dead ends: guidance at every safety level</li>
+      <li>Knowledge labelled in three lanes</li>
+      <li>"One ingredient away" discovery, never assumed</li>
+      <li>Beginner mode explains the words, not just the steps</li>
+      <li>54,720 journeys tested automatically for empty or unsafe results</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 6 / 12</span><strong>innovation</strong> — Title and body. Speaker notes: Anyone can list remedies. The innovation is the discipline: every journey returns something useful and honest, and the app stops when a symptom needs a clinician. The automated suite is real and repeatable — it fails the build if any mild journey returns nothing, or if any emergency shows a preparation. Describe it as a deterministic rules engine, not AI.</div>
+</div>
+
+<!-- Slide 7: how -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Simple for the user. Strict underneath.</div>
+    <h2>Simple for the user. Strict underneath.</h2>
+    <ul>
+      <li>1. Warning signs and headache red flags</li>
+      <li>2. Duration, severity, age, allergies, medicines</li>
+      <li>3. Match against the actual kitchen inventory</li>
+      <li>4. Up to three preparations — or Immediate Comfort &amp; Care</li>
+      <li>5. Urgent help overrides every suggestion</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 7 / 12</span><strong>how</strong> — Title and body. Speaker notes: Every check passes the same gate. Emergency signs, headache red flags, severe or prolonged symptoms, infant honey risk and allergies all override suggestions. The user sees which rule applied.</div>
+</div>
+
+<!-- Slide 8: audience (two column) -->
+<div class="slide slide-two-col">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Who pays, who uses, who we do not claim to measure yet</div>
+    <h2>Households use it. Institutions pay for it.</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>Users — free</h3>
+        <ul>
+          <li>Families</li>
+          <li>Students and young adults</li>
+          <li>Community learning groups</li>
+          <li>Anyone preserving kitchen knowledge</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>First paying segment</h3>
+        <ul>
+          <li>Schools and colleges</li>
+          <li>NGOs and SHGs</li>
+          <li>CSR education programmes</li>
+          <li>Publishers, later</li>
+        </ul>
+      </div>
+    </div>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 8 / 12</span><strong>audience</strong> — Two columns. Speaker notes: We are not claiming a national market size today. Our first market is institutions that already buy life-skills and health-education programmes. Households stay free. A market-size figure needs official education data first.</div>
+</div>
+
+<!-- Slide 9: business -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Free core. Paid programmes. No medical selling.</div>
+    <h2>Free core. Paid programmes. No medical selling.</h2>
+    <ul>
+      <li>Free: safety library, checks, preparation guides</li>
+      <li>Revenue: institution programmes, workshops, reviewed packs</li>
+      <li>Costs: hosting near zero; review and translation are real</li>
+      <li>Red lines: no supplements, no health ads, no data sale</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 9 / 12</span><strong>business</strong> — Title and body. Speaker notes: Our cost base is deliberately tiny: static hosting and human review. The ethical boundary is also the business boundary — we sell education, never health promises. No partner or revenue exists yet.</div>
+</div>
+
+<!-- Slide 10: impact -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Measured in understanding, not downloads</div>
+    <h2>Measured in understanding, not downloads</h2>
+    <ul>
+      <li>Pilot: 120 participants, 3 groups, 4 weeks</li>
+      <li>Indicators: onboarding, exploration, completion</li>
+      <li>Key test: can people say when NOT to use a remedy?</li>
+      <li>Targets: 250 users, 2 languages, 5 programmes</li>
+      <li>Limits stated plainly: no clinical review yet, English only, no pilot data</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 10 / 12</span><strong>impact</strong> — Title and body. Speaker notes: We have no impact data yet. We have a working product, a public link and a pilot design. The app has no feedback form yet; it is a planned pilot feature. Do not invent survey results.</div>
+</div>
+
+<!-- Slide 11: budget (chart) -->
+<div class="slide slide-chart">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">₹10 lakh, fully allocated — proposed, not spent</div>
+    <h2>₹10 lakh, fully allocated</h2>
+    <div class="chart-wrap">
+      <div class="chart-title">Proposed spend by category (₹)</div>
+      <div class="bar-group" id="budget-bars"></div>
+      <div class="chart-legend">27% review and evidence · 27% pilot and community · 22% product. Totals exactly ₹10,00,000.</div>
+      <div class="chart-foot">Proposed budget, not money spent. Largest lines are review and validation, because trust is the product.</div>
+    </div>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 11 / 12</span><strong>budget</strong> — Chart. Speaker notes: Read the three largest lines, then the total. Say clearly that this is a proposed future budget and that the largest lines are review and validation, because trust is the product.</div>
+</div>
+
+<!-- Slide 12: closing -->
+<div class="slide slide-title-body">
+  <div class="frame"><div class="stage">
+    <div class="eyebrow">Every kitchen already has knowledge. Give it a safety layer.</div>
+    <h2>Every kitchen already has knowledge. Give it a safety layer.</h2>
+    <ul>
+      <li>Preserve what is useful</li>
+      <li>Refuse what is unsafe</li>
+      <li>Prove what works</li>
+      <li>Roadmap: 3 months reviewed pilot · 6 months two languages · 12 months five programmes</li>
+      <li>Pilot with us in one district</li>
+    </ul>
+  </div></div>
+  <div class="slide-foot"><span class="badge">Slide 12 / 12</span><strong>closing</strong> — Title and body. Speaker notes: We are not asking you to believe home preparations cure illness. We are asking for help building the layer that keeps traditional knowledge useful and safe — one district, one reviewed language, one honest pilot. Then stop.</div>
+</div>
+
+</div>
+</div>
+
+<script>
+(function() {
+  // Budget chart — exact values from the deck's chart data
+  var data = [
+    { category: 'Product',        amount: 220000 },
+    { category: 'Evidence',       amount: 150000 },
+    { category: 'Safety review', amount: 120000 },
+    { category: 'Pilot',         amount: 140000 },
+    { category: 'Community',     amount: 130000 },
+    { category: 'Language',      amount: 90000  },
+    { category: 'Marketing',     amount: 70000  },
+    { category: 'Hosting',       amount: 50000  },
+    { category: 'Contingency',   amount: 30000  }
+  ];
+  var total = data.reduce(function(s, r){ return s + r.amount; }, 0); // 1,000,000
+  var max = Math.max.apply(null, data.map(function(r){ return r.amount; })); // 220000
+
+  var group = document.getElementById('budget-bars');
+  // Dessced order (largest first) to match the spec's reading: Product 220k, Evidence 150k, Pilot 140k, Community 130k, Safety review 120k, Language 90k, Marketing 70k, Hosting 50k, Contingency 30k
+  // Render in the deck's exact data order (as stored in the chart JSON)
+  var deckOrder = ['Safety review','Evidence','Pilot','Community','Product','Language','Marketing','Hosting','Contingency'];
+  data.sort(function(a,b){ return deckOrder.indexOf(a.category) - deckOrder.indexOf(b.category); });
+
+  data.forEach(function(r) {
+    var row = document.createElement('div');
+    row.className = 'bar-row';
+    var pct = Math.round(r.amount / total * 100);
+    var w = Math.round(r.amount / max * 100);
+    row.innerHTML =
+      '<div class="bar-label">' + r.category + '</div>' +
+      '<div class="bar-track" title="' + r.category + ': ₹' + r.amount.toLocaleString('en-IN') + ' · ' + pct + '% of ₹10,00,000">' +
+        '<div class="bar-fill" style="width:' + w + '%"></div>' +
+      '</div>' +
+      '<div class="bar-val">₹' + r.amount.toLocaleString('en-IN') + '</div>';
+    group.appendChild(row);
+  });
+
+  // totals sanity
+  // Footer text matches the deck's original slide body exactly; no extra total appended
+  // (the legend above already states 'Totals exactly ₹10,00,000')
+  var foot = document.querySelector('.chart-foot');
+})();
+</script>
+</body>
+</html>

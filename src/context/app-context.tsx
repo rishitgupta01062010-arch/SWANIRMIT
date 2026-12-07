@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { DEFAULT_INVENTORY } from '@/lib/kitchen';
-import { Questionnaire } from '@/lib/wellness-engine';
+import { AgeRange, Questionnaire } from '@/lib/wellness-engine';
 
 type DemoProfile = { name: string; email: string };
 
@@ -17,6 +17,8 @@ export type CheckRecord = {
   urgent: boolean;
   status: CheckStatus;
   withholdReason?: string;
+  /** Identifies the answered draft, so one check is never saved twice. */
+  draftSavedAt?: string;
 };
 
 const CHECK_STATUSES: CheckStatus[] = ['suggestions_available', 'comfort_guidance', 'urgent_care', 'clinician_evaluation', 'no_exact_match'];
@@ -55,6 +57,29 @@ export function normalizeCheckRecord(raw: unknown): CheckRecord | null {
     urgent: status === 'urgent_care',
     status,
     ...(withholdReason ? { withholdReason } : {}),
+    ...(typeof record.draftSavedAt === 'string' ? { draftSavedAt: record.draftSavedAt } : {}),
+  };
+}
+
+/**
+ * Fill in fields that a draft saved by an older build may be missing, so stale
+ * local data can never crash or silently alter the safety engine input.
+ */
+export function normalizeDraft(raw: unknown): Questionnaire {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  const severity = value.severity;
+  const pregnancy = value.pregnancy;
+  return {
+    warningSigns: stringList(value.warningSigns),
+    headacheWarningSigns: stringList(value.headacheWarningSigns),
+    symptoms: stringList(value.symptoms),
+    duration: typeof value.duration === 'string' ? value.duration : '',
+    severity: severity === 'Mild' || severity === 'Moderate' || severity === 'Severe' ? severity : '',
+    ageRange: (typeof value.ageRange === 'string' ? value.ageRange : '') as AgeRange | '',
+    allergies: typeof value.allergies === 'string' ? value.allergies : '',
+    conditions: typeof value.conditions === 'string' ? value.conditions : '',
+    pregnancy: pregnancy === 'Yes' || pregnancy === 'No' || pregnancy === 'Not applicable / prefer not to say' ? pregnancy : '',
+    medications: typeof value.medications === 'string' ? value.medications : '',
   };
 }
 
@@ -78,6 +103,13 @@ type AppContextValue = {
   inventory: string[];
   history: CheckRecord[];
   draft: Questionnaire | null;
+  /** When the current draft was recorded, so an old restored result is identifiable. */
+  draftSavedAt: string | null;
+  /** True while the user is editing the answers behind an existing result. */
+  editing: boolean;
+  beginEditAnswers: () => void;
+  /** Called by every entry point that starts a brand-new check. */
+  startFreshCheck: () => void;
   signIn: (profile: DemoProfile) => Promise<void>;
   signOut: () => Promise<void>;
   toggleIngredient: (ingredient: string) => Promise<void>;
@@ -92,6 +124,7 @@ const PROFILE_KEY = '@kitchencare/profile';
 const INVENTORY_KEY = '@kitchencare/inventory';
 const HISTORY_KEY = '@kitchencare/history';
 const DRAFT_KEY = '@kitchencare/draft';
+const DRAFT_SAVED_KEY = '@kitchencare/draft-saved-at';
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -100,17 +133,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [inventory, setInventory] = useState(DEFAULT_INVENTORY);
   const [history, setHistory] = useState<CheckRecord[]>([]);
   const [draft, setDraft] = useState<Questionnaire | null>(null);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const entries = await AsyncStorage.multiGet([PROFILE_KEY, INVENTORY_KEY, HISTORY_KEY, DRAFT_KEY]);
+        const entries = await AsyncStorage.multiGet([PROFILE_KEY, INVENTORY_KEY, HISTORY_KEY, DRAFT_KEY, DRAFT_SAVED_KEY]);
         const stored = Object.fromEntries(entries);
         if (stored[PROFILE_KEY]) setProfile(JSON.parse(stored[PROFILE_KEY]));
         if (stored[INVENTORY_KEY]) setInventory(JSON.parse(stored[INVENTORY_KEY]));
         if (stored[DRAFT_KEY]) {
           const parsedDraft = JSON.parse(stored[DRAFT_KEY]);
-          if (parsedDraft && typeof parsedDraft === 'object' && Array.isArray(parsedDraft.symptoms)) setDraft(parsedDraft as Questionnaire);
+          if (parsedDraft && typeof parsedDraft === 'object' && Array.isArray(parsedDraft.symptoms)) setDraft(normalizeDraft(parsedDraft));
+          if (stored[DRAFT_SAVED_KEY]) setDraftSavedAt(stored[DRAFT_SAVED_KEY]);
         }
         if (stored[HISTORY_KEY]) {
           const parsed = JSON.parse(stored[HISTORY_KEY]);
@@ -148,6 +184,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await persistInventory([...inventory, normalized]);
   }, [inventory, persistInventory]);
   const saveCheck = useCallback(async (record: Omit<CheckRecord, 'id' | 'createdAt'>) => {
+    // Re-opening or reloading /results must not record the same answered draft
+    // again as a fresh assessment.
+    if (record.draftSavedAt && history.some((item) => item.draftSavedAt === record.draftSavedAt)) return;
     const nextRecord: CheckRecord = {
       ...record,
       id: String(Date.now()),
@@ -161,21 +200,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /** Keep the in-progress check across a browser refresh so a result is not lost. */
   const commitDraft = useCallback((next: Questionnaire | null) => {
     setDraft(next);
-    if (next) void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(next));
-    else void AsyncStorage.removeItem(DRAFT_KEY);
+    setDraftSavedAt(next ? new Date().toISOString() : null);
+    if (next) {
+      void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+      void AsyncStorage.setItem(DRAFT_SAVED_KEY, new Date().toISOString());
+    } else {
+      void AsyncStorage.removeItem(DRAFT_KEY);
+      void AsyncStorage.removeItem(DRAFT_SAVED_KEY);
+    }
   }, []);
   const clearDraft = useCallback(async () => {
     setDraft(null);
+    setDraftSavedAt(null);
     await AsyncStorage.removeItem(DRAFT_KEY);
+    await AsyncStorage.removeItem(DRAFT_SAVED_KEY);
   }, []);
   const clearHistory = useCallback(async () => {
     setHistory([]);
     await AsyncStorage.removeItem(HISTORY_KEY);
   }, []);
 
+  const beginEditAnswers = useCallback(() => setEditing(true), []);
+  const startFreshCheck = useCallback(() => setEditing(false), []);
+
   const value = useMemo(
-    () => ({ ready, profile, inventory, history, draft, signIn, signOut, toggleIngredient, addIngredient, setDraft: commitDraft, clearDraft, clearHistory, saveCheck }),
-    [ready, profile, inventory, history, draft, signIn, signOut, toggleIngredient, addIngredient, commitDraft, clearDraft, clearHistory, saveCheck],
+    () => ({ ready, profile, inventory, history, draft, draftSavedAt, editing, beginEditAnswers, startFreshCheck, signIn, signOut, toggleIngredient, addIngredient, setDraft: commitDraft, clearDraft, clearHistory, saveCheck }),
+    [ready, profile, inventory, history, draft, draftSavedAt, editing, beginEditAnswers, startFreshCheck, signIn, signOut, toggleIngredient, addIngredient, commitDraft, clearDraft, clearHistory, saveCheck],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

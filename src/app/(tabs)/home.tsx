@@ -8,7 +8,7 @@ import { KITCHEN_INGREDIENTS } from '@/lib/kitchen';
 import { kitchenPotential } from '@/lib/wellness-engine';
 
 export default function HomeScreen() {
-  const { profile, inventory, history } = useApp();
+  const { profile, inventory, history, startFreshCheck } = useApp();
   const firstName = profile?.name.split(' ')[0] || 'there';
   const known = KITCHEN_INGREDIENTS.filter((item) => inventory.includes(item.name));
   const potential = kitchenPotential(inventory);
@@ -34,7 +34,7 @@ export default function HomeScreen() {
           <Text style={styles.checkIcon}>✦</Text>
         </View>
         <Text style={styles.checkCopy}>A few guided questions help SWANIRMIT show gentle, food-based comfort ideas and the safety notes that matter.</Text>
-        <PrimaryButton label="Start wellness check" tone="light" onPress={() => router.push('/questionnaire')} />
+        <PrimaryButton label="Start wellness check" tone="light" onPress={() => { startFreshCheck(); router.push('/questionnaire'); }} />
       </Card>
 
       <SectionTitle title="Your kitchen" action="Edit" onAction={() => router.push('/inventory')} />
