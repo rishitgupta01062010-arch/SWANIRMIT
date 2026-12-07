@@ -7,7 +7,7 @@ SWANIRMIT is a safety-first, kitchen-wellness web and mobile app built with Expo
 The app is free to use, needs no account, and keeps everything on the visitor's own device.
 
 - **Live app (Production):** https://kitchencare-ai-de1ceg.freebuff.site
-- **Release:** v1.0.0 — build `2026.12.07-2`
+- **Release:** v1.0.2 — build `2026.12.07-5`
 - **Licence:** MIT (see [LICENSE](LICENSE))
 
 ---
@@ -94,18 +94,28 @@ npx expo export --platform web # produce the static site in ./dist
 
 The app needs no environment variables and no secrets. If you later add a backend, keep its keys server-side only.
 
+## Release materials
+
+- [QR poster](release/materials/swanirmit-qr-poster.png) — print-ready A4 poster encoding
+  the Production URL. Regenerate and re-verify with `node scripts/make-qr-poster.mjs`.
+- [Physical device test checklist](docs/14-physical-device-test-checklist.md) — what the
+  teacher runs on a real iPhone/Android. Physical-device testing is **NOT PERFORMED**
+  by the developer and is marked NOT PERFORMED in that checklist.
+
 ## Testing
 
 ```bash
 node scripts/engine-tests.mjs   # safety and coverage suite — must exit 0
+node scripts/state-regression-tests.mjs # questionnaire state and restored draft
+node scripts/questionnaire-matrix-audit.mjs # full questionnaire matrix
 npx tsc --noEmit                # type check
 npx expo lint                   # lint
 npx expo export --platform web  # production build
 ```
 
-At the v1.0.0 release the engine suite passed **28,201 of 28,201 checks across 27,360 journeys** (54,720 journeys including its re-verification pass). It fails the run if any mild journey returns nothing, or if any emergency answer shows a preparation.
+At the v1.0.2 release the engine suite passed **28,201 of 28,201 checks across 27,360 journeys**, the matrix audit passed **19,205 combinations**, and the state suite passed **95 checks**. They fail the run if any mild journey returns nothing, any emergency shows a preparation, or an emergency draft leaks into a later check.
 
-`node scripts/repro-mismatch.mjs` reproduces the previously reported cough/sneezing/sore-throat scenario and prints the exact level and suggestions, including drift and old-draft variants.
+The QR poster generator (`node scripts/make-qr-poster.mjs`) also decodes its own output with jsqr and fails if the decoded URL differs from the Production URL.
 
 ## Deployment (static web)
 
