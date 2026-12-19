@@ -1,0 +1,19 @@
+name = "swanirmit-local"
+main = "web-worker.js"
+compatibility_date = "2026-12-05"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "swanirmit-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Local development only. Never deploy this file's vars. EMAIL_DEV_MODE stores
+# verification/reset links in the local database instead of sending real email.
+[vars]
+EMAIL_DEV_MODE = "1"
+APP_ORIGIN = "http://127.0.0.1:8787"

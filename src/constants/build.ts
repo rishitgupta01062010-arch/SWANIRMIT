@@ -7,7 +7,7 @@
  * deploy build so a version can be checked without opening the app.
  */
 export const APP_NAME = 'SWANIRMIT';
-export const APP_VERSION = '1.0.0';
-export const BUILD_ID = '2026.12.07-5';
-export const BUILD_DATE = '2026-12-08T09:15:00+05:30';
-export const BUILD_CHANNEL_LABEL = 'Release candidate — competition build';
+export const APP_VERSION = '1.1.0';
+export const BUILD_ID = '2026.12.19-1';
+export const BUILD_DATE = '2026-12-19T20:00:00+05:30';
+export const BUILD_CHANNEL_LABEL = 'Staging preview — secure accounts build';

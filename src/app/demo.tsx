@@ -36,11 +36,11 @@ const STEPS: DemoStep[] = [
     look: 'Point out that SWANIRMIT does not add more claims — it adds judgement and caution.',
   },
   {
-    title: 'A profile in under a minute',
-    eyebrow: 'STEP 3 · DEMO PROFILE',
-    body: 'A local demo profile stores a name and a display email on this device only. No password, no account server, no personal health record.',
-    look: 'Create the profile, then return here. The journey continues inside the real product.',
-    action: 'Create a demo profile',
+    title: 'An optional account in under a minute',
+    eyebrow: 'STEP 3 · OPTIONAL ACCOUNT',
+    body: 'An account is optional. With an account, your kitchen list, display name and saved check summaries stay with your email. Without one, everything stays on this device.',
+    look: 'Show that the account is optional, then return here. The journey continues inside the real product.',
+    action: 'Create an account or log in',
     route: '/auth?mode=signup',
   },
   {
@@ -218,7 +218,7 @@ export default function DemoScreen() {
         </View>
       </Card>
 
-      {profile ? <Text style={styles.profileNote}>Demo profile: {profile.name}. Your saved profile is not changed by the demo.</Text> : null}
+      {profile ? <Text style={styles.profileNote}>Display profile: {profile.name}. Your saved profile is not changed by the demo.</Text> : null}
 
       <Card style={styles.resetCard}>
         <Text style={styles.resetTitle}>Demo reset</Text>

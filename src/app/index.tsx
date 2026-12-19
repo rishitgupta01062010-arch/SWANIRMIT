@@ -10,7 +10,7 @@ import { useApp } from '@/context/app-context';
 const subscribeToNothing = () => () => {};
 
 export default function WelcomeScreen() {
-  const { profile, ready, startFreshCheck, clearDraft, clearHistory } = useApp();
+  const { account, profile, ready, startFreshCheck, clearDraft, clearHistory } = useApp();
   const [confirmClear, setConfirmClear] = useState(false);
 
   // The static export contains the loading screen. "mounted" is false while the
@@ -50,17 +50,17 @@ export default function WelcomeScreen() {
         <Text style={styles.promiseTitle}>What we promise</Text>
         <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Warning signs always come first</Text></View>
         <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Ordinary ingredients, ordinary amounts</Text></View>
-        <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Your details stay on this device</Text></View>
+        <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>Private by default — device-only unless you choose an account</Text></View>
         <View style={styles.promiseRow}><Text style={styles.promiseIcon}>✓</Text><Text style={styles.promiseText}>No diagnosis, no medicine, no dosage advice</Text></View>
       </Card>
       <View style={styles.actions}>
         <PrimaryButton label="Start a wellness check" onPress={() => { startFreshCheck(); router.replace('/home'); }} />
         <PrimaryButton
-          label={profile ? 'Open my kitchen' : 'Add a display name (optional)'}
+          label={account ? 'Open my account' : profile ? 'Open my kitchen' : 'Create an account or add a display name (optional)'}
           tone="light"
-          onPress={() => router.push(profile ? '/home' : '/auth?mode=signup')}
+          onPress={() => router.push(account ? '/profile' : profile ? '/home' : '/auth?mode=signup')}
         />
-        <Text style={styles.noAccount}>No account, email or password needed. The check opens straight into the real safety questionnaire.</Text>
+        <Text style={styles.noAccount}>No account is needed. Start a check straight away, or create an optional account to keep your saved checks with your email.</Text>
       </View>
       {confirmClear ? (
         <View style={styles.clearBlock}>
@@ -78,13 +78,13 @@ export default function WelcomeScreen() {
       <Card style={styles.privacy}>
         <Text style={styles.privacyTitle}>Privacy, in short</Text>
         <Text style={styles.privacyText}>
-          Your answers, the short summary saved after each check, your kitchen list and any optional display name are kept only in this browser or device. There is no account, email, phone number or password, and no central database of health answers.
+          Without an account, your answers, the short summary saved after each check, your kitchen list and any optional display name stay only in this browser or device.
         </Text>
         <Text style={styles.privacyText}>
-          Saved information is not sent to, and is not automatically shared with, the project owner. Anyone using this same browser can see its saved checks — use “Shared device? Clear saved checks” before handing the device on.
+          An account is optional. If you create one, your email, display name, kitchen list and short check summaries are stored on the SWANIRMIT server for your account only. Your answers are never sent to third-party AI or analytics services. You can export or delete all of it from Profile at any time.
         </Text>
         <Text style={styles.privacyText}>
-          Hosting: the site is served by Cloudflare, which may keep standard request logs and its own performance measurements (IP address, browser, time). The app itself adds no analytics, advertising or tracking code, and health answers never leave the device.
+          Anyone using this same browser can see its saved checks — use “Shared device? Clear saved checks” before handing the device on. Hosting: the site is served by Cloudflare, which may keep standard request logs and performance measurements (IP address, browser, time). The app adds no analytics, advertising or tracking code.
         </Text>
       </Card>
       <SafetyNote kind="warning">

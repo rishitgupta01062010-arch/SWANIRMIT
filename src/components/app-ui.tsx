@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useSyncExternalStore } from 'react';
 import { Image, ImageStyle, Platform, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,9 +6,44 @@ import { displayFont, font, layout, palette, radius } from '@/constants/design';
 
 export const SWANIRMIT_LOGO = require('../../assets/images/swanirmit-logo.webp');
 
+/** Hydration-safe window width: the server snapshot is 0, so static HTML and
+ * the first client render always match; the real width applies right after. */
+const subscribeToWidth = (onChange: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+};
+const getClientWidth = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
+const getServerWidth = () => 0;
+
 export function Screen({ children, scroll = true, contentStyle, keyboardShouldPersistTaps }: { children: ReactNode; scroll?: boolean; contentStyle?: StyleProp<ViewStyle>; keyboardShouldPersistTaps?: ScrollViewProps['keyboardShouldPersistTaps'] }) {
-  const content = <View style={[styles.content, contentStyle]}>{children}</View>;
-  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>{scroll ? <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps={keyboardShouldPersistTaps}>{content}</ScrollView> : content}</SafeAreaView>;
+  const width = useSyncExternalStore(subscribeToWidth, getClientWidth, getServerWidth);
+  // Responsive page frame: phone, tablet and desktop keep the same centred
+  // reading column, with a wider column and larger side padding on desktop.
+  const wide = width >= 900;
+  const narrow = width > 0 && width < 360;
+  const frame = {
+    maxWidth: wide ? 920 : layout.maxWidth,
+    paddingHorizontal: narrow ? 14 : wide ? 28 : layout.pagePadding,
+  };
+  const content = <View style={[styles.content, frame, contentStyle]}>{children}</View>;
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+        >
+          {content}
+        </ScrollView>
+      ) : (
+        content
+      )}
+    </SafeAreaView>
+  );
 }
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) { return <View style={[styles.card, style]}>{children}</View>; }
 export function PrimaryButton({ label, onPress, disabled = false, tone = 'forest' }: { label: string; onPress: () => void; disabled?: boolean; tone?: 'forest' | 'light' | 'danger' }) {

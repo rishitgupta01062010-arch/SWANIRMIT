@@ -1,5 +1,9 @@
 # SWANIRMIT — competition readiness report (updated 2026-12-07, build 2026.12.07-2)
 
+> **Historical document.** This report describes the competition build `2026.12.07-2`.
+> The later build `2026.12.07-5` fixed restored answers, and build `2026.12.19-1` on the
+> staging preview adds secure accounts. See `RECOVERY_REPORT.md` for current status.
+
 **Production:** https://kitchencare-ai-de1ceg.freebuff.site · **Build:** `2026.12.07-2`
 **Deployment receipt:** `e8042919-3601-4587-a506-ed62a2d5727c` (succeeded, published)
 

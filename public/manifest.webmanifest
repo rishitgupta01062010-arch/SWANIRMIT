@@ -1,0 +1,14 @@
+{
+  "name": "SWANIRMIT — Made at Home, Crafted with Purpose!",
+  "short_name": "SWANIRMIT",
+  "description": "Safety-first traditional kitchen wellness guidance with clear limits and honest cautions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6EC",
+  "theme_color": "#1F4D33",
+  "icons": [
+    { "src": "/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}

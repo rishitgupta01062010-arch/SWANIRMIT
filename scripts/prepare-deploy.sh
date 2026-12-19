@@ -1,9 +1,9 @@
 #!/bin/bash
 # Build the web export and stage a clean deploy/public directory.
-# Usage: bash scripts/prepare-deploy.sh
+# Usage: bash scripts/prepare-deploy.sh (from any working directory)
 set -euo pipefail
 
-PROJECT_DIR="C:/Users/Rishit/KitchenCare"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PUBLIC_DIR="$PROJECT_DIR/deploy/public"
 DIST="$PROJECT_DIR/dist"
 

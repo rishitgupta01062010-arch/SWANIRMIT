@@ -1,6 +1,6 @@
 {
   "name": "kitchencare",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.30",
@@ -33,7 +33,9 @@
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "jsqr": "^1.4.0",
-    "typescript": "~6.0.3"
+    "playwright-core": "^1.66.1",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.176.0"
   },
   "scripts": {
     "start": "expo start",
@@ -41,7 +43,14 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:engine": "node scripts/engine-tests.mjs",
+    "test:state": "node scripts/state-regression-tests.mjs",
+    "test:matrix": "node scripts/questionnaire-matrix-audit.mjs",
+    "test:journeys": "node scripts/journey-tests.mjs",
+    "test:api": "node server-tests/run-api-tests.mjs",
+    "test:browser": "node scripts/browser-tests.mjs",
+    "test": "npm run test:engine && npm run test:state && npm run test:matrix && npm run test:journeys"
   },
   "private": true
 }

@@ -1,10 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { api, type ApiFailure, type ApiUser, type ExportData, type ServerHistoryRecord } from '@/lib/api';
 import { DEFAULT_INVENTORY } from '@/lib/kitchen';
 import { AgeRange, Questionnaire } from '@/lib/wellness-engine';
 
 type DemoProfile = { name: string; email: string };
+
+export type { ApiUser, ExportData };
+
+export type AuthResult = { ok: boolean; message?: string; error?: string; kind?: ApiFailure['kind'] };
 
 export type CheckStatus = 'suggestions_available' | 'comfort_guidance' | 'urgent_care' | 'clinician_evaluation' | 'no_exact_match';
 
@@ -83,6 +88,26 @@ export function normalizeDraft(raw: unknown): Questionnaire {
   };
 }
 
+function formatCheckDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
+}
+
+function checkFromServer(record: ServerHistoryRecord): CheckRecord {
+  const status = isCheckStatus(record.status) ? record.status : 'no_exact_match';
+  return {
+    id: record.id,
+    createdAt: formatCheckDate(record.createdAt),
+    symptoms: stringList(record.symptoms),
+    suggestions: stringList(record.suggestions),
+    urgent: status === 'urgent_care',
+    status,
+    ...(record.withholdReason ? { withholdReason: record.withholdReason } : {}),
+    ...(record.draftSavedAt ? { draftSavedAt: record.draftSavedAt } : {}),
+  };
+}
+
 export function describeCheck(record: CheckRecord) {
   const symptoms = record.symptoms.filter(Boolean).join(' · ');
   if (record.status === 'urgent_care') {
@@ -99,6 +124,10 @@ export function describeCheck(record: CheckRecord) {
 
 type AppContextValue = {
   ready: boolean;
+  /** Signed-in SWANIRMIT account, or null for device-only use. */
+  account: ApiUser | null;
+  /** True when the account server answered; false when this host has no API. */
+  accountServerAvailable: boolean | null;
   profile: DemoProfile | null;
   inventory: string[];
   history: CheckRecord[];
@@ -112,6 +141,16 @@ type AppContextValue = {
   startFreshCheck: () => void;
   signIn: (profile: DemoProfile) => Promise<void>;
   signOut: () => Promise<void>;
+  registerAccount: (input: { email: string; password: string; displayName: string; consent: boolean }) => Promise<AuthResult>;
+  verifyAccountEmail: (token: string) => Promise<AuthResult>;
+  resendVerificationEmail: (email: string) => Promise<AuthResult>;
+  loginAccount: (email: string, password: string) => Promise<AuthResult>;
+  logoutAccount: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<AuthResult>;
+  confirmPasswordReset: (token: string, password: string) => Promise<AuthResult>;
+  updateDisplayName: (displayName: string) => Promise<AuthResult>;
+  deleteAccount: (password: string) => Promise<AuthResult>;
+  exportAccountData: () => Promise<{ ok: true; data: ExportData } | { ok: false; message: string }>;
   toggleIngredient: (ingredient: string) => Promise<void>;
   addIngredient: (ingredient: string) => Promise<void>;
   setDraft: (draft: Questionnaire) => void;
@@ -129,12 +168,37 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [account, setAccount] = useState<ApiUser | null>(null);
+  const [accountServerAvailable, setAccountServerAvailable] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<DemoProfile | null>(null);
   const [inventory, setInventory] = useState(DEFAULT_INVENTORY);
   const [history, setHistory] = useState<CheckRecord[]>([]);
   const [draft, setDraft] = useState<Questionnaire | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+
+  const applyAccount = useCallback((user: ApiUser, nextInventory: string[], nextHistory: ServerHistoryRecord[]) => {
+    setAccount({ ...user, displayName: user.displayName || '' });
+    setProfile({ name: user.displayName || user.email.split('@')[0], email: user.email });
+    setInventory(nextInventory);
+    setHistory(nextHistory.map(checkFromServer));
+  }, []);
+
+  /** Load the signed-in account from the HttpOnly session cookie, if any. */
+  const refreshAccount = useCallback(async () => {
+    const result = await api.getMe();
+    if (result.ok) {
+      setAccountServerAvailable(true);
+      applyAccount(result.data.user, result.data.inventory, result.data.history);
+      return true;
+    }
+    if (result.kind === 'unauthenticated') {
+      setAccountServerAvailable(true);
+      return false;
+    }
+    if (result.kind === 'unavailable') setAccountServerAvailable(false);
+    return false;
+  }, [applyAccount]);
 
   useEffect(() => {
     const load = async () => {
@@ -162,70 +226,188 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch {
         // The prototype stays usable if local storage cannot be read.
       } finally {
+        // Check for a real account session after local data is loaded, so the
+        // result screen never saves an account check as a device-only record.
+        await refreshAccount();
         setReady(true);
       }
     };
     void load();
-  }, []);
+  }, [refreshAccount]);
 
   const signIn = useCallback(async (nextProfile: DemoProfile) => {
     setProfile(nextProfile);
     await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile));
   }, []);
+
+  /** Wipe local copies of personal data (used on logout and account deletion). */
+  const clearLocalPersonalData = useCallback(async () => {
+    setAccount(null);
+    setProfile(null);
+    setHistory([]);
+    setInventory(DEFAULT_INVENTORY);
+    setDraft(null);
+    setDraftSavedAt(null);
+    setEditing(false);
+    await AsyncStorage.multiRemove([PROFILE_KEY, HISTORY_KEY, INVENTORY_KEY, DRAFT_KEY, DRAFT_SAVED_KEY]);
+  }, []);
+
   const signOut = useCallback(async () => {
+    if (account) {
+      await api.logout();
+      await clearLocalPersonalData();
+      return;
+    }
     setProfile(null);
     await AsyncStorage.removeItem(PROFILE_KEY);
+  }, [account, clearLocalPersonalData]);
+
+  const registerAccount = useCallback(async (input: { email: string; password: string; displayName: string; consent: boolean }): Promise<AuthResult> => {
+    const result = await api.register({ ...input, inventory });
+    if (result.ok) {
+      setAccountServerAvailable(true);
+      return { ok: true, message: result.data.message ?? 'Check your email for the verification link.' };
+    }
+    if (result.kind === 'unavailable') setAccountServerAvailable(false);
+    return { ok: false, message: result.message, error: result.error, kind: result.kind };
+  }, [inventory]);
+
+  const verifyAccountEmail = useCallback(async (token: string): Promise<AuthResult> => {
+    const result = await api.verifyEmail(token);
+    if (result.ok) return { ok: true, message: result.data.message ?? 'Your email is verified.' };
+    return { ok: false, message: result.message, error: result.error, kind: result.kind };
   }, []);
+
+  const resendVerificationEmail = useCallback(async (email: string): Promise<AuthResult> => {
+    const result = await api.resendVerification(email);
+    if (result.ok) return { ok: true, message: result.data.message ?? 'Check your email.' };
+    return { ok: false, message: result.message, error: result.error, kind: result.kind };
+  }, []);
+
+  const loginAccount = useCallback(async (email: string, password: string): Promise<AuthResult> => {
+    const result = await api.login(email, password);
+    if (result.ok) {
+      setAccountServerAvailable(true);
+      applyAccount(result.data.user, result.data.inventory, result.data.history);
+      return { ok: true };
+    }
+    if (result.kind === 'unavailable') setAccountServerAvailable(false);
+    return { ok: false, message: result.message, error: result.error, kind: result.kind };
+  }, [applyAccount]);
+
+  const logoutAccount = useCallback(async () => {
+    await api.logout();
+    await clearLocalPersonalData();
+  }, [clearLocalPersonalData]);
+
+  const requestPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {
+    const result = await api.forgotPassword(email);
+    if (result.ok) return { ok: true, message: result.data.message ?? 'If that email has an account, a reset link is on its way.' };
+    if (result.kind === 'unavailable') setAccountServerAvailable(false);
+    return { ok: false, message: result.message, error: result.error, kind: result.kind };
+  }, []);
+
+  const confirmPasswordReset = useCallback(async (token: string, password: string): Promise<AuthResult> => {
+    const result = await api.resetPassword(token, password);
+    if (result.ok) return { ok: true, message: result.data.message ?? 'Your password was changed. Log in with your new password.' };
+    return { ok: false, message: result.message, error: result.error, kind: result.kind };
+  }, []);
+
+  const updateDisplayName = useCallback(async (displayName: string): Promise<AuthResult> => {
+    const result = await api.updateProfile(displayName);
+    if (!result.ok) return { ok: false, message: result.message, error: result.error, kind: result.kind };
+    setAccount((current) => (current ? { ...current, displayName: result.data.displayName } : current));
+    setProfile((current) => (current ? { ...current, name: result.data.displayName || current.email.split('@')[0] } : current));
+    return { ok: true, message: 'Display name updated.' };
+  }, []);
+
+  const deleteAccount = useCallback(async (password: string): Promise<AuthResult> => {
+    const result = await api.deleteAccount(password);
+    if (!result.ok) return { ok: false, message: result.message, error: result.error, kind: result.kind };
+    await clearLocalPersonalData();
+    return { ok: true, message: 'Your account and all saved data were deleted.' };
+  }, [clearLocalPersonalData]);
+
+  const exportAccountData = useCallback(async (): Promise<{ ok: true; data: ExportData } | { ok: false; message: string }> => {
+    const result = await api.exportData();
+    if (result.ok) return { ok: true, data: result.data };
+    return { ok: false, message: result.message };
+  }, []);
+
   const persistInventory = useCallback(async (next: string[]) => {
     setInventory(next);
+    if (account) {
+      await api.putInventory(next);
+      return;
+    }
     await AsyncStorage.setItem(INVENTORY_KEY, JSON.stringify(next));
-  }, []);
+  }, [account]);
+
   const toggleIngredient = useCallback(async (ingredient: string) => {
     const normalized = ingredient.trim().toLowerCase();
     const next = inventory.includes(normalized) ? inventory.filter((item) => item !== normalized) : [...inventory, normalized];
     await persistInventory(next);
   }, [inventory, persistInventory]);
+
   const addIngredient = useCallback(async (ingredient: string) => {
     const normalized = ingredient.trim().toLowerCase();
     if (!normalized || inventory.includes(normalized)) return;
     await persistInventory([...inventory, normalized]);
   }, [inventory, persistInventory]);
+
   const saveCheck = useCallback(async (record: Omit<CheckRecord, 'id' | 'createdAt'>) => {
     // Re-opening or reloading /results must not record the same answered draft
     // again as a fresh assessment.
     if (record.draftSavedAt && history.some((item) => item.draftSavedAt === record.draftSavedAt)) return;
+    if (account) {
+      const result = await api.addHistory(record);
+      if (result.ok) {
+        const saved = checkFromServer(result.data.record);
+        setHistory((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 50));
+        return;
+      }
+    }
     const nextRecord: CheckRecord = {
       ...record,
       id: String(Date.now()),
       createdAt: new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date()),
     };
-    const next = [nextRecord, ...history].slice(0, 12);
-    setHistory(next);
-    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-  }, [history]);
+    setHistory((current) => {
+      const next = account ? [nextRecord, ...current].slice(0, 50) : [nextRecord, ...current].slice(0, 12);
+      if (!account) void AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, [account, history]);
 
   /** Keep the in-progress check across a browser refresh so a result is not lost. */
   const commitDraft = useCallback((next: Questionnaire | null) => {
+    // One timestamp is used in memory and in storage. Two separate Date calls
+    // could differ by a millisecond, and a refresh would then save the same
+    // answered draft a second time as a new history record.
+    const stamp = next ? new Date().toISOString() : null;
     setDraft(next);
-    setDraftSavedAt(next ? new Date().toISOString() : null);
-    if (next) {
+    setDraftSavedAt(stamp);
+    if (next && stamp) {
       void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(next));
-      void AsyncStorage.setItem(DRAFT_SAVED_KEY, new Date().toISOString());
+      void AsyncStorage.setItem(DRAFT_SAVED_KEY, stamp);
     } else {
       void AsyncStorage.removeItem(DRAFT_KEY);
       void AsyncStorage.removeItem(DRAFT_SAVED_KEY);
     }
   }, []);
+
   const clearDraft = useCallback(async () => {
     setDraft(null);
     setDraftSavedAt(null);
     await AsyncStorage.removeItem(DRAFT_KEY);
     await AsyncStorage.removeItem(DRAFT_SAVED_KEY);
   }, []);
+
   const clearHistory = useCallback(async () => {
+    if (account) await api.clearHistory();
     setHistory([]);
-    await AsyncStorage.removeItem(HISTORY_KEY);
-  }, []);
+    if (!account) await AsyncStorage.removeItem(HISTORY_KEY);
+  }, [account]);
 
   const beginEditAnswers = useCallback(() => setEditing(true), []);
   /**
@@ -239,8 +421,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [clearDraft]);
 
   const value = useMemo(
-    () => ({ ready, profile, inventory, history, draft, draftSavedAt, editing, beginEditAnswers, startFreshCheck, signIn, signOut, toggleIngredient, addIngredient, setDraft: commitDraft, clearDraft, clearHistory, saveCheck }),
-    [ready, profile, inventory, history, draft, draftSavedAt, editing, beginEditAnswers, startFreshCheck, signIn, signOut, toggleIngredient, addIngredient, commitDraft, clearDraft, clearHistory, saveCheck],
+    () => ({
+      ready,
+      account,
+      accountServerAvailable,
+      profile,
+      inventory,
+      history,
+      draft,
+      draftSavedAt,
+      editing,
+      beginEditAnswers,
+      startFreshCheck,
+      signIn,
+      signOut,
+      registerAccount,
+      verifyAccountEmail,
+      resendVerificationEmail,
+      loginAccount,
+      logoutAccount,
+      requestPasswordReset,
+      confirmPasswordReset,
+      updateDisplayName,
+      deleteAccount,
+      exportAccountData,
+      toggleIngredient,
+      addIngredient,
+      setDraft: commitDraft,
+      clearDraft,
+      clearHistory,
+      saveCheck,
+    }),
+    [
+      ready, account, accountServerAvailable, profile, inventory, history, draft, draftSavedAt, editing,
+      beginEditAnswers, startFreshCheck, signIn, signOut, registerAccount, verifyAccountEmail, resendVerificationEmail,
+      loginAccount, logoutAccount, requestPasswordReset, confirmPasswordReset, updateDisplayName, deleteAccount,
+      exportAccountData, toggleIngredient, addIngredient, commitDraft, clearDraft, clearHistory, saveCheck,
+    ],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -7,15 +7,28 @@ import { displayFont, font, palette } from '@/constants/design';
 import { describeCheck, useApp } from '@/context/app-context';
 
 export default function HistoryScreen() {
-  const { history, clearHistory, startFreshCheck } = useApp();
+  const { history, clearHistory, startFreshCheck, account, ready } = useApp();
   const [confirming, setConfirming] = useState(false);
+
+  // Wait for local data and the account session to load before showing the
+  // list, so a signed-in visitor never sees an empty history for a moment.
+  if (!ready) {
+    return (
+      <Screen>
+        <View style={styles.heading}>
+          <Text style={styles.eyebrow}>YOUR CHECKS</Text>
+          <Text style={styles.title}>Opening your saved checks…</Text>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
       <View style={styles.heading}>
-        <Text style={styles.eyebrow}>SAVED ON THIS DEVICE</Text>
+        <Text style={styles.eyebrow}>{account ? 'YOUR ACCOUNT HISTORY' : 'SAVED ON THIS DEVICE'}</Text>
         <Text style={styles.title}>Your recent checks</Text>
-        <Text style={styles.copy}>The last 12 checks are kept locally in this browser or device.</Text>
+        <Text style={styles.copy}>{account ? 'Your saved checks are kept with your account.' : 'The last 12 checks are kept locally in this browser or device.'}</Text>
       </View>
 
       {history.length ? (
@@ -51,7 +64,7 @@ export default function HistoryScreen() {
         <Card style={styles.clearCard}>
           <Text style={styles.clearTitle}>Clear this history</Text>
           <Text style={styles.clearCopy}>
-            Removes the saved check summaries from this device. Your profile and kitchen list stay as they are.
+            Removes the saved check summaries {account ? 'from your account' : 'from this device'}. Your profile and kitchen list stay as they are.
           </Text>
           {confirming ? (
             <View style={styles.confirmBlock}>

@@ -4,10 +4,11 @@
 
 SWANIRMIT is a safety-first, kitchen-wellness web and mobile app built with Expo and React Native. It helps people explore simple, traditional, kitchen-based preparations using ingredients they already have at home — with honest safety guidance, and with an explicit refusal to suggest a preparation when a warning sign is present.
 
-The app is free to use, needs no account, and keeps everything on the visitor's own device.
+The app is free to use. No account is needed: device-only mode keeps everything in the visitor's browser or device. An optional account keeps saved checks, the kitchen list and a display name with the visitor's email.
 
-- **Live app (Production):** https://kitchencare-ai-de1ceg.freebuff.site
-- **Release:** v1.0.2 — build `2026.12.07-5`
+- **Live app (Production):** https://kitchencare-ai-de1ceg.freebuff.site (build `2026.12.07-5` until the owner approves promotion)
+- **Staging preview (new accounts build):** https://kitchencare-ai-de1ceg-preview.freebuff.site — build `2026.12.19-1`
+- **Last tagged release:** v1.0.2 — see `RECOVERY_REPORT.md` for the recovery upgrade
 - **Licence:** MIT (see [LICENSE](LICENSE))
 
 ---
@@ -31,7 +32,8 @@ The application is mobile-first, with a warm cream, forest-green and lotus-pink 
 | Kitchen | Fifteen everyday ingredients across categories, search, and a live "what is ready" calculation |
 | Ingredient & preparation pages | Household uses, traditional context, storage, cautions, servings, measurements, ingredient-prep diagrams, and guided preparation mode |
 | Ask SWANIRMIT | A local, hand-written assistant for amounts, steps, cooking terms and storage — no network call, no model |
-| History & Profile | The last 12 local check summaries, privacy notes, build identity, and a safe asset refresh |
+| Account | Optional real email/password account: register, verify email, log in, forgot/reset password, export data, delete account |
+| History & Profile | Saved check summaries (device-only or account), privacy notes, data controls, build identity, and a safe asset refresh |
 
 Screenshots are not stored in this repository because the interface changes between releases; open the live app to see the current build.
 
@@ -41,7 +43,8 @@ Screenshots are not stored in this repository because the interface changes betw
 - **Allergy-aware matching.** A preparation is excluded when an entered allergy names one of its required ingredients.
 - **Deterministic recommendation engine.** Every journey returns either a preparation or Immediate Comfort & Care guidance — never an empty screen. No AI, no network, no API key.
 - **Honest knowledge labels.** Every claim is tagged as traditional use, food and comfort, or general wellness information.
-- **Local-only data.** Answers, history, kitchen list and an optional display name live in the browser/device storage. No account, no email requirement, no central database.
+- **Private by default.** Without an account, answers, history, kitchen list and an optional display name live only in the browser/device storage. No email is required.
+- **Optional secure accounts.** Real email/password registration with email verification, login/logout, password reset, per-user data isolation, data export and account deletion. Sessions use HttpOnly cookies; passwords use PBKDF2-SHA256; user data is stored in a D1 database scoped by session user id.
 - **Shared-device control.** One confirmed action removes saved checks and unfinished answers, without touching unrelated browser data.
 - **Cross-platform.** One Expo Router codebase for iOS, Android and the web; the public site is a static export.
 - **Accessibility-minded.** Labelled controls, checked/selected states, 44 px touch targets, and a contrast-checked palette.
@@ -56,9 +59,11 @@ Screenshots are not stored in this repository because the interface changes betw
 | UI | React Native primitives + `react-native-web`; custom design tokens in `src/constants/design.ts` |
 | Safety engine | Hand-written deterministic rules in `src/lib/wellness-engine.ts` |
 | Content | Ingredient and preparation libraries in `src/lib/` |
-| Web hosting | Static `expo export` output served by a small Cloudflare Worker (`deploy/web-worker.js`) |
+| Web hosting | Static `expo export` output + account API served by a Cloudflare Worker (`deploy/web-worker.js`, `deploy/api.js`) |
+| Account backend | Cloudflare D1 (SQLite) database, PBKDF2-SHA256 passwords, HttpOnly cookie sessions, expiring email tokens, D1-backed rate limits |
+| Email | Resend HTTP API when `RESEND_API_KEY` + `EMAIL_FROM` are configured; local dev outbox for tests |
 
-There is no backend, no database, no analytics SDK, and no AI provider in this build.
+There is no analytics SDK and no AI provider. Wellness matching and Ask SWANIRMIT stay local and deterministic.
 
 ## Project structure
 
@@ -78,10 +83,10 @@ scripts/                Engine tests, mismatch reproduction, deploy staging, ver
 
 ## Local development
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 22.18 or newer and npm. Full instructions (including the local account API with Wrangler + D1) are in [SETUP.md](SETUP.md).
 
 ```bash
-npm install
+npm ci
 npx expo start          # then press w for web, a for Android, i for iOS (macOS)
 ```
 
@@ -108,9 +113,14 @@ The app needs no environment variables and no secrets. If you later add a backen
 node scripts/engine-tests.mjs   # safety and coverage suite — must exit 0
 node scripts/state-regression-tests.mjs # questionnaire state and restored draft
 node scripts/questionnaire-matrix-audit.mjs # full questionnaire matrix
+node scripts/journey-tests.mjs  # required mild/emergency/post-emergency journeys
 npx tsc --noEmit                # type check
 npx expo lint                   # lint
 npx expo export --platform web  # production build
+
+# Real Worker + local D1 tests (after bash scripts/prepare-deploy.sh):
+node server-tests/run-api-tests.mjs  # auth, sessions, isolation, reset, deletion
+node scripts/browser-tests.mjs       # real headless Chrome UI journeys + layout + account flow
 ```
 
 At the v1.0.2 release the engine suite passed **28,201 of 28,201 checks across 27,360 journeys**, the matrix audit passed **19,205 combinations**, and the state suite passed **95 checks**. They fail the run if any mild journey returns nothing, any emergency shows a preparation, or an emergency draft leaks into a later check.
@@ -133,11 +143,12 @@ curl https://kitchencare-ai-de1ceg.freebuff.site/version.json
 
 ## Privacy
 
-- No account, email, phone number or password is required. The optional display name/email is a local label only and is never sent anywhere.
-- Assessment answers, the finished summary, the kitchen list and the optional profile stay in the visitor's browser/device storage. There is no central database of health answers.
-- Saved information is not automatically shared with the project owner; there is no admin view.
-- People using the **same browser on the same device** can see the same saved history. "Shared device? Clear saved checks" removes saved checks and unfinished answers.
-- The public site is served by Cloudflare, which may keep standard request logs and its own performance measurements. That is hosting infrastructure; the app itself contains no analytics, advertising or tracking code.
+- **Device-only by default.** No account, email, phone number or password is required. Answers, finished summaries, the kitchen list and an optional display name stay in the browser/device storage. Nothing is uploaded in this mode.
+- **Optional account.** If a visitor creates an account, their email, display name, kitchen list and short check summaries (symptom names, care level, preparation titles) are stored on the SWANIRMIT server for that account only. Unfinished answers stay in the browser. Consent is requested at registration; data export and permanent deletion are available in Profile.
+- **No third-party sharing.** Answers are never sent to third-party AI or analytics services. There is no analytics or advertising code.
+- **Isolation.** Every private API query is scoped by the session user id. One account cannot read, change or delete another account's records.
+- **Shared devices.** People using the same browser can see its saved checks. "Shared device? Clear saved checks" removes local saved checks and unfinished answers. Logging out removes that browser's copy of account data.
+- The public site is served by Cloudflare, which may keep standard request logs and its own performance measurements. That is hosting infrastructure; the app itself contains no tracking code.
 
 See [docs/13-competition-readiness.md](docs/13-competition-readiness.md) for the full privacy and release audit.
 
