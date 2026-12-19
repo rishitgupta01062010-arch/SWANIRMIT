@@ -3,9 +3,12 @@
 // Real email/password authentication with:
 // - PBKDF2-SHA256 password hashing (per-user random salt, 100,000 iterations)
 // - HttpOnly, SameSite=Lax session cookies (Secure on HTTPS), SHA-256 token hashes in D1
+// - Session rotation on login, capped sessions per user, expired-session rejection
 // - Email verification and password-reset tokens (single use, hashed, expiring)
 // - Server-side data isolation: every private query is scoped by session user id
 // - Origin checks on writes, per-IP rate limits, strict input validation
+// - Hourly cleanup of expired sessions, tokens, rate-limit windows and dev mail.
+//   Cleanup never touches active user data (profile, inventory, history, users).
 // - Optional Resend email delivery (RESEND_API_KEY + EMAIL_FROM)
 //
 // Local development only: when env.EMAIL_DEV_MODE === '1', verification and
@@ -14,8 +17,13 @@
 
 const SESSION_COOKIE = 'swanirmit_session';
 const SESSION_DAYS = 30;
+const SESSION_MAX_PER_USER = 10;
 const VERIFY_TOKEN_HOURS = 24;
 const RESET_TOKEN_MINUTES = 60;
+const MAINTENANCE_INTERVAL_MS = 60 * 60 * 1000;
+const USED_TOKEN_KEEP_MS = 24 * 60 * 60 * 1000;
+const RATE_LIMIT_KEEP_SECONDS = 24 * 60 * 60;
+const DEV_OUTBOX_KEEP_MS = 24 * 60 * 60 * 1000;
 const PBKDF2_ITERATIONS = 100000;
 const MAX_BODY_BYTES = 16384;
 const CHECK_STATUSES = ['suggestions_available', 'comfort_guidance', 'urgent_care', 'clinician_evaluation', 'no_exact_match'];
@@ -83,6 +91,13 @@ CREATE TABLE IF NOT EXISTS dev_outbox (
   subject TEXT NOT NULL,
   text TEXT NOT NULL,
   created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_tokens_expires ON email_tokens(expires_at);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits(window_start);
+CREATE TABLE IF NOT EXISTS maintenance (
+  key TEXT PRIMARY KEY,
+  last_run_at TEXT NOT NULL
 );
 `;
 
@@ -358,14 +373,20 @@ function parseCookies(header) {
     if (index < 1) continue;
     const name = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
-    if (name) out[name] = decodeURIComponent(value);
+    if (!name) continue;
+    try {
+      out[name] = decodeURIComponent(value);
+    } catch {
+      // Ignore a malformed cookie value instead of failing the request.
+    }
   }
   return out;
 }
 
 function sessionCookie(token, maxAgeSeconds, request) {
   const secure = new URL(request.url).protocol === 'https:';
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure ? '; Secure' : ''}`;
+  const expired = maxAgeSeconds === 0 ? '; Expires=Thu, 01 Jan 1970 00:00:00 GMT' : '';
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${expired}${secure ? '; Secure' : ''}`;
 }
 
 async function createSession(env, userId) {
@@ -376,12 +397,16 @@ async function createSession(env, userId) {
   await env.DB.prepare('INSERT INTO sessions(id, user_id, token_hash, expires_at, created_at) VALUES(?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), userId, tokenHash, expiresAt, now.toISOString())
     .run();
+  // Keep only the newest sessions per user, so old logins do not pile up.
+  await env.DB.prepare(
+    'DELETE FROM sessions WHERE user_id = ? AND id NOT IN (SELECT id FROM sessions WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)',
+  ).bind(userId, userId, SESSION_MAX_PER_USER).run();
   return { token, expiresAt };
 }
 
 async function getAuth(request, env) {
   const token = parseCookies(request.headers.get('Cookie'))[SESSION_COOKIE];
-  if (!token) return null;
+  if (!token || !/^[A-Za-z0-9_-]{20,200}$/.test(token)) return null;
   const tokenHash = await sha256Hex(token);
   const row = await env.DB.prepare(
     `SELECT s.id AS session_id, s.expires_at, u.id, u.email, u.email_verified, u.created_at,
@@ -608,6 +633,14 @@ async function handleLogin(request, env) {
   if (!user || !valid) return fail(401, 'invalid_credentials', 'Email or password is incorrect.');
   if (!user.email_verified) {
     return fail(403, 'email_not_verified', 'Verify your email address before logging in. Check your inbox or ask for a new link.');
+  }
+
+  // Session rotation: a successful login always issues a brand-new token and
+  // invalidates any session cookie that was presented with the login request.
+  const presented = parseCookies(request.headers.get('Cookie'))[SESSION_COOKIE];
+  if (presented && /^[A-Za-z0-9_-]{20,200}$/.test(presented)) {
+    const presentedHash = await sha256Hex(presented);
+    await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(presentedHash).run();
   }
 
   const { token } = await createSession(env, user.id);
@@ -857,6 +890,141 @@ async function handleDeleteAccount(request, env) {
   return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0, request) });
 }
 
+// ── Scheduled cleanup ────────────────────────────────────────────────────────
+//
+// Removes only rows that are already expired or stale:
+// - sessions past expires_at (active sessions are kept)
+// - email_tokens past expires_at, and used tokens older than 24 hours
+//   (unused, unexpired tokens are kept)
+// - rate_limits windows older than 24 hours (only the counters, no user data)
+// - local dev_outbox emails older than 24 hours (only in EMAIL_DEV_MODE)
+// Users, profiles, inventory and history are never touched by cleanup.
+//
+// Runs at most once per hour, triggered by the first API request after the
+// interval. `scheduled()` in web-worker.js can also call it from a Cloudflare
+// cron trigger when one is configured.
+
+async function cleanupExpiredRows(env, nowMs) {
+  const nowIso = new Date(nowMs).toISOString();
+  const usedCutoff = new Date(nowMs - USED_TOKEN_KEEP_MS).toISOString();
+  const windowCutoff = Math.floor(nowMs / 1000) - RATE_LIMIT_KEEP_SECONDS;
+  const statements = [
+    env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(nowIso),
+    env.DB.prepare('DELETE FROM email_tokens WHERE expires_at <= ? OR (used_at IS NOT NULL AND used_at <= ?)').bind(nowIso, usedCutoff),
+    env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(windowCutoff),
+  ];
+  if (env.EMAIL_DEV_MODE === '1') {
+    statements.push(env.DB.prepare('DELETE FROM dev_outbox WHERE created_at <= ?').bind(new Date(nowMs - DEV_OUTBOX_KEEP_MS).toISOString()));
+  }
+  const results = await env.DB.batch(statements);
+  return {
+    sessions: Number(results[0]?.meta?.changes || 0),
+    emailTokens: Number(results[1]?.meta?.changes || 0),
+    rateLimits: Number(results[2]?.meta?.changes || 0),
+    devOutbox: Number(results[3]?.meta?.changes || 0),
+  };
+}
+
+/**
+ * Safe, throttled cleanup. With { force: true } it runs even if the hourly
+ * window has not elapsed yet (used by the cron handler and local dev tests).
+ */
+export async function runMaintenance(env, { force = false } = {}) {
+  if (!env || !env.DB) return { ran: false };
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const cutoff = new Date(nowMs - MAINTENANCE_INTERVAL_MS).toISOString();
+  try {
+    if (force) {
+      await env.DB.prepare(
+        "INSERT INTO maintenance(key, last_run_at) VALUES('cleanup', ?) ON CONFLICT(key) DO UPDATE SET last_run_at = excluded.last_run_at",
+      ).bind(nowIso).run();
+    } else {
+      const row = await env.DB.prepare("SELECT last_run_at FROM maintenance WHERE key = 'cleanup'").first();
+      if (row && String(row.last_run_at) > cutoff) return { ran: false };
+      // Claim the run atomically: only one concurrent request wins the update.
+      const claim = await env.DB.prepare(
+        "INSERT INTO maintenance(key, last_run_at) VALUES('cleanup', ?) ON CONFLICT(key) DO UPDATE SET last_run_at = excluded.last_run_at WHERE maintenance.last_run_at <= ?",
+      ).bind(nowIso, cutoff).run();
+      if (!claim.meta || Number(claim.meta.changes || 0) === 0) return { ran: false };
+    }
+    try {
+      const deleted = await cleanupExpiredRows(env, nowMs);
+      return { ran: true, at: nowIso, deleted };
+    } catch (error) {
+      // Release the claim so a later request can retry.
+      await env.DB.prepare("UPDATE maintenance SET last_run_at = '1970-01-01T00:00:00.000Z' WHERE key = 'cleanup'")
+        .run()
+        .catch(() => undefined);
+      throw error;
+    }
+  } catch (error) {
+    console.error('Maintenance error:', error?.message || 'unknown');
+    return { ran: false, error: true };
+  }
+}
+
+// ── Local-only dev helpers (404 unless EMAIL_DEV_MODE === '1') ───────────────
+
+async function handleDevExpire(request, env) {
+  if (env.EMAIL_DEV_MODE !== '1') return fail(404, 'not_found', 'Not found.');
+  const body = await readJson(request);
+  if (body.error) return fail(400, 'invalid_request', body.error);
+  const email = normalizeEmail(body.data.email);
+  const kind = body.data.kind;
+  if (!validEmail(email) || !['session', 'verify', 'reset', 'all'].includes(kind)) {
+    return fail(400, 'invalid_request', 'email and kind (session, verify, reset or all) are required.');
+  }
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  if (!user) return fail(404, 'not_found', 'No user with that email.');
+  const past = new Date(Date.now() - 60000).toISOString();
+  if (kind === 'session' || kind === 'all') {
+    await env.DB.prepare('UPDATE sessions SET expires_at = ? WHERE user_id = ?').bind(past, user.id).run();
+  }
+  if (kind === 'verify' || kind === 'all') {
+    await env.DB.prepare("UPDATE email_tokens SET expires_at = ? WHERE user_id = ? AND kind = 'verify' AND used_at IS NULL").bind(past, user.id).run();
+  }
+  if (kind === 'reset' || kind === 'all') {
+    await env.DB.prepare("UPDATE email_tokens SET expires_at = ? WHERE user_id = ? AND kind = 'reset' AND used_at IS NULL").bind(past, user.id).run();
+  }
+  return json({ ok: true });
+}
+
+async function handleDevCleanup(request, env) {
+  if (env.EMAIL_DEV_MODE !== '1') return fail(404, 'not_found', 'Not found.');
+  const maintenance = await runMaintenance(env, { force: true });
+  return json({ ok: true, maintenance });
+}
+
+async function handleDevState(request, env) {
+  if (env.EMAIL_DEV_MODE !== '1') return fail(404, 'not_found', 'Not found.');
+  const nowIso = new Date().toISOString();
+  const [sessions, activeSessions, tokens, activeTokens, rateLimits, users, history, maintenance] = await Promise.all([
+    env.DB.prepare('SELECT COUNT(*) AS n FROM sessions').first(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM sessions WHERE expires_at > ?').bind(nowIso).first(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM email_tokens').first(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM email_tokens WHERE expires_at > ? AND used_at IS NULL').bind(nowIso).first(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM rate_limits').first(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM users').first(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM history').first(),
+    env.DB.prepare("SELECT last_run_at FROM maintenance WHERE key = 'cleanup'").first(),
+  ]);
+  return json({
+    ok: true,
+    now: nowIso,
+    maintenanceLastRunAt: maintenance?.last_run_at ?? null,
+    counts: {
+      sessions: Number(sessions?.n || 0),
+      activeSessions: Number(activeSessions?.n || 0),
+      emailTokens: Number(tokens?.n || 0),
+      activeEmailTokens: Number(activeTokens?.n || 0),
+      rateLimits: Number(rateLimits?.n || 0),
+      users: Number(users?.n || 0),
+      history: Number(history?.n || 0),
+    },
+  });
+}
+
 async function handleDevOutbox(request, env) {
   if (env.EMAIL_DEV_MODE !== '1') return fail(404, 'not_found', 'Not found.');
   const url = new URL(request.url);
@@ -895,6 +1063,9 @@ export async function handleApi(request, env) {
     return fail(500, 'server_error', 'The account database is not ready.');
   }
 
+  // Safe hourly cleanup of expired rows. Errors never block API requests.
+  if (path !== '/api/health') await runMaintenance(env);
+
   try {
     if (method === 'GET' && path === '/api/health') {
       return json({ ok: true, service: 'swanirmit-api', time: new Date().toISOString() });
@@ -917,6 +1088,9 @@ export async function handleApi(request, env) {
     if (method === 'GET' && path === '/api/me/export') return await handleExport(request, env);
     if (method === 'POST' && path === '/api/account/delete') return await handleDeleteAccount(request, env);
     if (method === 'GET' && path === '/api/dev/outbox') return await handleDevOutbox(request, env);
+    if (method === 'POST' && path === '/api/dev/expire') return await handleDevExpire(request, env);
+    if (method === 'POST' && path === '/api/dev/cleanup') return await handleDevCleanup(request, env);
+    if (method === 'GET' && path === '/api/dev/state') return await handleDevState(request, env);
     return fail(404, 'not_found', 'Not found.');
   } catch (error) {
     // Minimal logging: never log request bodies, emails, passwords or wellness answers.

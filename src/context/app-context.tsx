@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { api, type ApiFailure, type ApiUser, type ExportData, type ServerHistoryRecord } from '@/lib/api';
+import { api, type ApiFailure, type ApiResult, type ApiUser, type ExportData, type ServerHistoryRecord } from '@/lib/api';
 import { DEFAULT_INVENTORY } from '@/lib/kitchen';
 import { AgeRange, Questionnaire } from '@/lib/wellness-engine';
 
@@ -177,12 +177,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
+  const accountRef = useRef<ApiUser | null>(null);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
+
+  /** Wipe local copies of personal data (used on logout, expiry and deletion). */
+  const clearLocalPersonalData = useCallback(async () => {
+    accountRef.current = null;
+    setAccount(null);
+    setProfile(null);
+    setHistory([]);
+    setInventory(DEFAULT_INVENTORY);
+    setDraft(null);
+    setDraftSavedAt(null);
+    setEditing(false);
+    await AsyncStorage.multiRemove([PROFILE_KEY, HISTORY_KEY, INVENTORY_KEY, DRAFT_KEY, DRAFT_SAVED_KEY]);
+  }, []);
+
   const applyAccount = useCallback((user: ApiUser, nextInventory: string[], nextHistory: ServerHistoryRecord[]) => {
     setAccount({ ...user, displayName: user.displayName || '' });
     setProfile({ name: user.displayName || user.email.split('@')[0], email: user.email });
     setInventory(nextInventory);
     setHistory(nextHistory.map(checkFromServer));
   }, []);
+
+  /**
+   * A 401 from an account-only call means the session expired or was signed out
+   * on the server. Clear the signed-in state and local copies so the person is
+   * not left looking at stale account data.
+   */
+  const handleSignedOut = useCallback(async (result: ApiResult<unknown>) => {
+    if (result.ok) return false;
+    if (result.kind === 'unauthenticated') {
+      setAccountServerAvailable(true);
+      await clearLocalPersonalData();
+      return true;
+    }
+    if (result.kind === 'unavailable') setAccountServerAvailable(false);
+    return false;
+  }, [clearLocalPersonalData]);
 
   /** Load the signed-in account from the HttpOnly session cookie, if any. */
   const refreshAccount = useCallback(async () => {
@@ -194,11 +228,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     if (result.kind === 'unauthenticated') {
       setAccountServerAvailable(true);
+      if (accountRef.current) await clearLocalPersonalData();
       return false;
     }
     if (result.kind === 'unavailable') setAccountServerAvailable(false);
     return false;
-  }, [applyAccount]);
+  }, [applyAccount, clearLocalPersonalData]);
 
   useEffect(() => {
     const load = async () => {
@@ -238,18 +273,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (nextProfile: DemoProfile) => {
     setProfile(nextProfile);
     await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile));
-  }, []);
-
-  /** Wipe local copies of personal data (used on logout and account deletion). */
-  const clearLocalPersonalData = useCallback(async () => {
-    setAccount(null);
-    setProfile(null);
-    setHistory([]);
-    setInventory(DEFAULT_INVENTORY);
-    setDraft(null);
-    setDraftSavedAt(null);
-    setEditing(false);
-    await AsyncStorage.multiRemove([PROFILE_KEY, HISTORY_KEY, INVENTORY_KEY, DRAFT_KEY, DRAFT_SAVED_KEY]);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -315,33 +338,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateDisplayName = useCallback(async (displayName: string): Promise<AuthResult> => {
     const result = await api.updateProfile(displayName);
-    if (!result.ok) return { ok: false, message: result.message, error: result.error, kind: result.kind };
+    if (!result.ok) {
+      await handleSignedOut(result);
+      return { ok: false, message: result.message, error: result.error, kind: result.kind };
+    }
     setAccount((current) => (current ? { ...current, displayName: result.data.displayName } : current));
     setProfile((current) => (current ? { ...current, name: result.data.displayName || current.email.split('@')[0] } : current));
     return { ok: true, message: 'Display name updated.' };
-  }, []);
+  }, [handleSignedOut]);
 
   const deleteAccount = useCallback(async (password: string): Promise<AuthResult> => {
     const result = await api.deleteAccount(password);
-    if (!result.ok) return { ok: false, message: result.message, error: result.error, kind: result.kind };
+    if (!result.ok) {
+      await handleSignedOut(result);
+      return { ok: false, message: result.message, error: result.error, kind: result.kind };
+    }
     await clearLocalPersonalData();
     return { ok: true, message: 'Your account and all saved data were deleted.' };
-  }, [clearLocalPersonalData]);
+  }, [clearLocalPersonalData, handleSignedOut]);
 
   const exportAccountData = useCallback(async (): Promise<{ ok: true; data: ExportData } | { ok: false; message: string }> => {
     const result = await api.exportData();
     if (result.ok) return { ok: true, data: result.data };
+    await handleSignedOut(result);
     return { ok: false, message: result.message };
-  }, []);
+  }, [handleSignedOut]);
 
   const persistInventory = useCallback(async (next: string[]) => {
     setInventory(next);
     if (account) {
-      await api.putInventory(next);
+      const result = await api.putInventory(next);
+      if (!result.ok) await handleSignedOut(result);
       return;
     }
     await AsyncStorage.setItem(INVENTORY_KEY, JSON.stringify(next));
-  }, [account]);
+  }, [account, handleSignedOut]);
 
   const toggleIngredient = useCallback(async (ingredient: string) => {
     const normalized = ingredient.trim().toLowerCase();
@@ -366,6 +397,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setHistory((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 50));
         return;
       }
+      // An expired session clears the account state, then the check is kept as
+      // a device-only record so the person does not lose this result.
+      await handleSignedOut(result);
     }
     const nextRecord: CheckRecord = {
       ...record,
@@ -377,7 +411,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!account) void AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
       return next;
     });
-  }, [account, history]);
+  }, [account, history, handleSignedOut]);
 
   /** Keep the in-progress check across a browser refresh so a result is not lost. */
   const commitDraft = useCallback((next: Questionnaire | null) => {
@@ -404,10 +438,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearHistory = useCallback(async () => {
-    if (account) await api.clearHistory();
+    if (account) {
+      const result = await api.clearHistory();
+      if (!result.ok) await handleSignedOut(result);
+    }
     setHistory([]);
     if (!account) await AsyncStorage.removeItem(HISTORY_KEY);
-  }, [account]);
+  }, [account, handleSignedOut]);
 
   const beginEditAnswers = useCallback(() => setEditing(true), []);
   /**

@@ -78,3 +78,14 @@ CREATE TABLE IF NOT EXISTS dev_outbox (
   text TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- Support indexes for safe expired-row cleanup.
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_tokens_expires ON email_tokens(expires_at);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits(window_start);
+
+-- Small bookkeeping table for the hourly cleanup throttle. No user data.
+CREATE TABLE IF NOT EXISTS maintenance (
+  key TEXT PRIMARY KEY,
+  last_run_at TEXT NOT NULL
+);

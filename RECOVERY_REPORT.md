@@ -1,10 +1,10 @@
 # SWANIRMIT — recovery, security upgrade and web rebuild report
 
-**Date:** 2026-12-19
+**Date:** 2026-12-19 (updated after the hardening pass on 2026-12-19)
 **Implementation commit:** `07ae7e0` on `main` (pushed to GitHub; history and tags `v1.0.0`, `v1.0.1`, `v1.0.2` preserved)
-**Staging build:** `2026.12.19-1`, app version `1.1.0`
+**Staging build:** `2026.12.19-2` (hardening build), app version `1.1.1`. The preview currently still serves the previous build `2026.12.19-1` until it is redeployed with the new manifest.
 **Production (unchanged):** https://kitchencare-ai-de1ceg.freebuff.site — still build `2026.12.07-5`
-**Staging preview:** https://kitchencare-ai-de1ceg-preview.freebuff.site — now build `2026.12.19-1`
+**Staging preview:** https://kitchencare-ai-de1ceg-preview.freebuff.site — build `2026.12.19-1`; the `2026.12.19-2` build is built and tested locally but is **not** deployed to Sites yet.
 **Source backup:** `backups/swanirmit-pre-recovery-2026-12-19.tar.gz` + local annotated tag `checkpoint-pre-recovery-2026-12-19`
 
 ---
@@ -26,7 +26,7 @@ All original screens, branding (forest `#1F4D33`, cream `#FAF6EC`, leaf/brown ac
 
 ## 3. Critical bugs found and fixed
 
-1. **"Level C for almost every mild case" (reported earlier).** On current `main` (`d71d345`) it was **not reproducible**. Root cause in history was fixed in earlier releases `2026.12.07-3` (stale emergency answers carried between checks) and `2026.12.07-5` (restored answers reopened on back). Verified now with 93 new journey checks and 23 real-browser checks: mild cough/sore throat/headache → Level A; seizure, severe breathing difficulty, chest pain → Level C; fresh mild cough immediately after a seizure check → Level A; all 8 warning signs and 7 headache red flags still → Level C. Emergency rules were not weakened.
+1. **"Level C for almost every mild case" (reported earlier).** On current `main` (`d71d345`) it was **not reproducible**. Root cause in history was fixed in earlier releases `2026.12.07-3` (stale emergency answers carried between checks) and `2026.12.07-5` (restored answers reopened on back). Verified now with 93 journey checks and 31 real-browser checks: mild cough/sore throat/headache → Level A; seizure, severe breathing difficulty, chest pain → Level C; fresh mild cough immediately after a seizure check → Level A; all 8 warning signs and 7 headache red flags still → Level C. Emergency rules were not weakened.
 2. **Duplicate history record after browser refresh (new, real).** `commitDraft` used two separate `new Date()` calls for the in-memory draft id and the stored draft id; on reload they could differ by 1 ms, so the same answered draft was saved twice. Fixed by using one timestamp. Verified in the browser (1 record before and after refresh).
 3. **React hydration mismatches (new).** Found in real Chrome on `/profile` (locale/timezone-dependent "Built" text) and caused by reading window width, URL parameters and hostname during hydration. Fixed with a fixed locale/timezone (`en-IN`, `Asia/Kolkata`), hydration-safe `useSyncExternalStore` width/mount checks, and URL-param handling after mount. Browser test now reports 0 uncaught page errors.
 4. **Signed-in history flashed empty on reload.** History screen now waits for local data and the account session before rendering.
@@ -88,12 +88,16 @@ Note: PBKDF2 iterations are capped at 100,000 by Cloudflare Workers Web Crypto (
 | `node scripts/questionnaire-matrix-audit.mjs` | **PASSED** all safety assertions across **19,205** combinations |
 | `node scripts/state-regression-tests.mjs` | **PASSED 95** state checks |
 | `node scripts/journey-tests.mjs` | **PASSED 93** required journey checks |
-| `node server-tests/run-api-tests.mjs` | **PASSED 11 / 11** API tests |
-| `node scripts/browser-tests.mjs` | **PASSED 23** browser checks (real headless Chrome) |
+| `node server-tests/run-api-tests.mjs` | **PASSED 15 / 15** API tests (includes CSP headers, session rotation and cap, expired-session cleanup, and cross-account hardening) |
+| `node scripts/browser-tests.mjs` | **PASSED 31** browser checks (real headless Chrome, incl. service worker cache inspection) |
 | `npx tsc --noEmit` | exit 0 |
 | `npx expo lint` | exit 0 |
 | `npx expo export --platform web` | exit 0 |
-| Preview HTTPS smoke (Chrome: mild cough → Level A, no overflow, register shows clear server message, 0 page errors) | Passed |
+| `bash scripts/prepare-deploy.sh` | exit 0 (writes `version.json` for build `2026.12.19-2`) |
+| `npx expo export --platform web` | exit 0 |
+| `bash scripts/prepare-deploy.sh` | exit 0 (writes `version.json` for build `2026.12.19-2`) |
+| `bash scripts/prepare-deploy.sh` | exit 0 (writes `version.json` for build `2026.12.19-2`) |
+| Preview HTTPS smoke (Chrome: mild cough → Level A, no overflow, register shows clear server message, 0 page errors) | Passed (on the earlier build) |
 
 Required journeys in the real browser UI: mild cough today → Level A; mild sore throat today → Level A; mild headache no red flags → Level A (non-emergency); seizure → Level C; severe breathing difficulty → Level C; chest pain → Level C; fresh mild cough immediately after an emergency check → Level A. Account journeys: new registration, email verification link, login, mild check, history persistence, browser refresh, logout/login, password reset, account deletion, cross-account isolation.
 
@@ -105,27 +109,115 @@ Required journeys in the real browser UI: mild cough today → Level A; mild sor
 ## 9. Production and staging URLs
 
 - **Production (unchanged):** https://kitchencare-ai-de1ceg.freebuff.site — `/version.json` still reports `2026.12.07-5`. It was not replaced.
-- **Staging preview (new):** https://kitchencare-ai-de1ceg-preview.freebuff.site — `/version.json` reports `2026.12.19-1`; `/api/health` is live; API 401/503 checks behave as described.
+- **Staging preview (new):** https://kitchencare-ai-de1ceg-preview.freebuff.site — `/version.json` reports `2026.12.19-1`; `/api/health` is live; API 401/503 checks behave as described. The hardening build `2026.12.19-2` is not deployed yet.
 - Preview is public (it was already published). Promotion of production waits for the owner's explicit approval.
+- **Important:** this round was built and tested against a local Wrangler + local D1, not against the live preview. The live preview still runs the previous build. A new deploy must be made before anyone sees these changes.
 
 ## 10. GitHub commit and release information
 
-- **Commit pushed:** `07ae7e0` — "Add secure accounts API, PWA, responsive web fixes and tests" on `main` (fast-forward from `d71d345`, no force push).
+- **Commit pushed (earlier round):** `07ae7e0` — "Add secure accounts API, PWA, responsive web fixes and tests" on `main` (fast-forward from `d71d345`, no force push).
 - **Tags preserved:** `v1.0.0`, `v1.0.1`, `v1.0.2` unchanged. A local backup tag `checkpoint-pre-recovery-2026-12-19` exists (not pushed). No GitHub release was changed or created.
 - **Backup:** `backups/swanirmit-pre-recovery-2026-12-19.tar.gz` (gitignored) + the checkpoint tag.
 
+## 10b. Hardening pass 2 (CSP, sessions, cleanup, isolation, PWA)
+
+Done in this round, on the `2026.12.19-2` build (app `1.1.1`). The live preview
+is still on `2026.12.19-1`; nothing has been deployed to Sites.
+
+### 1. Content Security Policy
+- `deploy/web-worker.js` now sends a per-page CSP on every HTML document:
+  `default-src 'self'`, `script-src 'self' 'sha256-…'` (exact hashes of the page's
+  inline scripts), `style-src 'self' 'unsafe-inline'` (React Native Web needs
+  style attributes), `img-src 'self' data: blob:`, `font-src 'self' data:`,
+  `connect-src 'self'`, `manifest-src 'self'`, `worker-src 'self'`, `media-src
+  'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+  `frame-ancestors 'none'`, and `upgrade-insecure-requests` only on HTTPS.
+- Scripts never use `unsafe-inline` or `unsafe-eval`. The hashes are computed
+  from the served HTML and cached per path, so a new release is still allowed.
+- `/sw.js` gets `default-src 'self'; connect-src 'self'` because a CSP on a
+  worker script also restricts its own fetches (an earlier mistake). API and
+  `/manifest.webmanifest` keep `default-src 'none'; frame-ancestors 'none'`.
+- Verified by test: every page (including `/offline.html`), hashed assets and
+  the API carry the CSP with no `unsafe-eval`, no `unsafe-inline` in
+  `script-src`, and no violation logs in Chrome.
+
+### 2. Sessions
+- Login now **rotates** the session: the old token presented with the login is
+  deleted, and a new token is issued. Every login works from a fresh device.
+- Session cap: a user keeps at most 10 newest sessions; older ones stop working.
+- Expired sessions are deleted when read and cannot be used.
+- Cookie: `HttpOnly; SameSite=Lax`, `Secure` on HTTPS, `Path=/`, 30 days, and
+  an explicit `Expires=1970` plus `Max-Age=0` on logout/deletion.
+- Logout deletes the session row; password reset deletes all of that user's
+  sessions; account deletion deletes all rows for the user.
+- CSRF stays on `Origin` + `Sec-Fetch-Site` checks for every non-GET request.
+
+### 3. D1 cleanup
+- New tables: `maintenance` (hourly throttle key). New indexes for cleanup.
+- Safe cleanup removes only expired/stale rows:
+  - sessions with `expires_at` in the past
+  - email tokens that expired, or are used and older than 24 hours
+  - rate-limit windows older than 24 hours
+  - local dev outbox entries older than 24 hours (local mode only)
+- It never deletes users, profiles, inventory, history or active sessions/tokens.
+- Runs at most once per hour (claimed with a conditional update), from the first
+  API request after the window, and from the Cloudflare cron `17 3 * * *`.
+- Local-only `/api/dev/cleanup`, `/api/dev/expire`, `/api/dev/state` helpers
+  exist for tests and are 404 when `EMAIL_DEV_MODE` is off.
+
+### 4. Account isolation
+- Re-tested: other users cannot read, modify, export, or delete data; records
+  return 404; exports never include the other account; a wrong password cannot
+  delete another account; a client-supplied `userId`/`email` is ignored.
+- New API tests cover login rotation and the session cap, safe cleanup with
+  active sessions/tokens kept, and full cross-account read/modify/export/delete
+  hardening.
+
+### 5. PWA and service worker
+- Service worker is `swanirmit-v3`. It caches only `/offline.html`,
+  `/manifest.webmanifest`, `/icon.png` and hashed build assets.
+- **No page HTML is ever cached.** Page navigations are network-only; if offline
+  the navigation fails and the browser shows its own error. There is a static
+  `/offline.html` for offline display, but it is not served in place of a page.
+- `/api/*` is never intercepted or cached; `/version.json` is not cached.
+- Responses with `no-store` are never stored; old caches are deleted on activate.
+- The test opens a controlled page, inspects every cached entry (path, email
+  text), verifies the worker source never falls back to a cached page, and
+  confirms the offline page is the only non-build page in the cache.
+- Note: this harness's Chrome offline mode did not block the Wrangler dev server
+  routing in some runs, so the test asserts the worker source rules and the
+  cache contents; the real offline behaviour must still be confirmed on phones.
+
+### 6. App behaviour
+- A 401 from any account call clears signed-in state and local copies, so no
+  stale account email or account-only controls stay on screen.
+- Signed-in pages were checked at 320, 390, 768 and 1280 px with no overflow
+  and no CSP violations.
+- The /api/dev/* helpers and the maintenance table exist only in local dev
+  mode. The preview must keep EMAIL_DEV_MODE off.
+
+### 7. Tests in this round
+| Check | Result |
+| --- | --- |
+| API tests (15) | passed, including the new CSP, session rotation/cap, cleanup and isolation tests |
+| Browser tests (31) | passed, incl. PWA cache inspection and signed-in layouts |
+| Engine, matrix, state, journeys | all passed (28,201; 19,205; 95; 93) |
+| `npx tsc --noEmit`, `npx expo lint`, `expo export` | all exit 0 |
+
 ## 11. Remaining limitations
 
-1. **Email delivery needs credentials.** Until `RESEND_API_KEY` and `EMAIL_FROM` are added to the preview environment, account registration/password reset on the preview cannot send real emails (the UI shows the clear server message). All auth flows were verified locally with the dev outbox transport.
-2. **Production is not promoted.** It stays on `2026.12.07-5` (device-only) until approval and after the production email secrets are set.
-3. **No physical-device, Safari, Firefox or Edge testing.** Only Chrome/Chromium was exercised.
-4. **No clinical, pharmacist or regulatory review; no real-world pilot.**
-5. **PBKDF2 100,000 iterations** (Workers Web Crypto limit); no 2FA; account deletion requires the password.
-6. **Resend sender/domain must be verified** for reliable delivery to arbitrary addresses (Resend test senders only deliver to the account owner).
-7. **PWA service worker** is network-first with offline fallback only; there is no background sync.
-8. **D1 free-tier limits** apply (storage/reads/writes per month). Logs are minimal by design; there is no admin dashboard.
-9. **QR poster** still encodes the Production URL and prints the old build label `2026.12.07-5` / `v1.0.2`; regenerate with `node scripts/make-qr-poster.mjs` after promotion if a new poster is needed.
-10. **Old migration ZIP** `SWANIRMIT-EMERGENT-MIGRATION.zip` remains an untracked pre-recovery snapshot and is not part of the new commit.
+1. **Email delivery needs credentials.** Until RESEND_API_KEY and EMAIL_FROM are added to the preview environment, account registration and password reset on the preview cannot send real emails (the UI shows the clear server message). All auth flows were verified locally with the dev outbox transport.
+2. **The new build is not deployed to Sites.** The live preview is still build 2026.12.19-1; the hardening build 2026.12.19-2 is built and tested locally. Deploy it to preview only with your approval, then re-run the browser smoke test on the preview URL.
+3. **Offline behaviour was not proven in the browser harness.** Chrome offline mode did not block the local Wrangler server in some runs, so the tests assert the worker source and cache contents. Real offline behaviour must be checked on a phone before it can be claimed.
+4. **Production is not promoted.** It stays on 2026.12.07-5 (device-only) until approval and after the production email secrets are set.
+5. **No physical-device, Safari, Firefox or Edge testing.** Only Chrome and Chromium were exercised.
+6. **No clinical, pharmacist or regulatory review; no real-world pilot.**
+7. **PBKDF2 100,000 iterations** (Workers Web Crypto limit); no 2FA; account deletion requires the password.
+8. **Resend sender/domain must be verified** for reliable delivery to arbitrary addresses (Resend test senders only deliver to the account owner).
+9. **PWA service worker** caches no pages and has no background sync; /offline.html is a static fallback file.
+10. **D1 free-tier limits** apply (storage/reads/writes per month). Logs are minimal by design; there is no admin dashboard.
+11. **QR poster** still encodes the Production URL and prints the old build label 2026.12.07-5 / v1.0.2; regenerate with node scripts/make-qr-poster.mjs after promotion if a new poster is needed.
+12. **Old migration ZIP** SWANIRMIT-EMERGENT-MIGRATION.zip remains an untracked pre-recovery snapshot and is not part of the new commit.
 
 ## 12. Manual configuration required from the owner
 
@@ -133,11 +225,12 @@ Required journeys in the real browser UI: mild cough today → Level A; mild sor
    - `RESEND_API_KEY` — API key from resend.com (free tier is enough for low volume).
    - `EMAIL_FROM` — sender on a domain verified in Resend, e.g. `SWANIRMIT <no-reply@your-verified-domain>`.
    - Optional: `APP_ORIGIN=https://kitchencare-ai-de1ceg-preview.freebuff.site` (defaults to the request origin).
-2. **Redeploy preview** only if Sites does not apply secrets to the running Worker automatically, then test register → email link → verify → login on the preview URL.
-3. **For production promotion later (requires your explicit approval):**
+2. **Deploy the hardening build to preview** if you approve it (`bash scripts/prepare-deploy.sh`, then deploy to the preview environment). Check `/version.json` reports `2026.12.19-2`, then test register → email link → verify → login on the preview URL.
+3. **Confirm production secrets and approval before any production deploy.** Do not change the production environment until you say so.
+4. **For production promotion later (requires your explicit approval):**
    - Add the same secrets to the production environment.
    - Deploy `deploy/manifest.json` to the production environment with `bash scripts/prepare-deploy.sh` first.
    - Check `/version.json` and run the auth and wellness checks on the production URL.
-4. **Optional:** replace `[YOUR FULL LEGAL NAME]` in `LICENSE`, and regenerate the QR poster if desired.
+5. **Optional:** replace `[YOUR FULL LEGAL NAME]` in `LICENSE`, and regenerate the QR poster if desired.
 
 No paid service was purchased and no credential was created or guessed.
