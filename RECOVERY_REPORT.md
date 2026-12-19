@@ -1,7 +1,7 @@
 # SWANIRMIT — recovery, security upgrade and web rebuild report
 
 **Date:** 2026-12-19 (updated after the hardening pass on 2026-12-19)
-**Implementation commit:** `07ae7e0` on `main` (pushed to GitHub; history and tags `v1.0.0`, `v1.0.1`, `v1.0.2` preserved)
+**Latest commit:** `4f9bb38` on `main` (pushed; no force push). History and tags `v1.0.0`, `v1.0.1`, `v1.0.2` are preserved. Earlier commits `07ae7e0` and `8586125` are also on `main`.
 **Staging build:** `2026.12.19-2` (hardening build), app version `1.1.1`. The preview currently still serves the previous build `2026.12.19-1` until it is redeployed with the new manifest.
 **Production (unchanged):** https://kitchencare-ai-de1ceg.freebuff.site — still build `2026.12.07-5`
 **Staging preview:** https://kitchencare-ai-de1ceg-preview.freebuff.site — build `2026.12.19-1`; the `2026.12.19-2` build is built and tested locally but is **not** deployed to Sites yet.
@@ -115,7 +115,7 @@ Required journeys in the real browser UI: mild cough today → Level A; mild sor
 
 ## 10. GitHub commit and release information
 
-- **Commit pushed (earlier round):** `07ae7e0` — "Add secure accounts API, PWA, responsive web fixes and tests" on `main` (fast-forward from `d71d345`, no force push).
+- **Commit pushed (this round):** `4f9bb38` — "Add CSP, session rotation, D1 cleanup, isolation tests and physical device checklist" on `main` (fast-forward from `8586125`, no force push).
 - **Tags preserved:** `v1.0.0`, `v1.0.1`, `v1.0.2` unchanged. A local backup tag `checkpoint-pre-recovery-2026-12-19` exists (not pushed). No GitHub release was changed or created.
 - **Backup:** `backups/swanirmit-pre-recovery-2026-12-19.tar.gz` (gitignored) + the checkpoint tag.
 
