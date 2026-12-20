@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BackButton, Card, Pill, Screen, SectionTitle } from '@/components/app-ui';
+import { BackButton, Card, Pill, Screen, SectionTitle, TextButton } from '@/components/app-ui';
 import { IngredientArt, KnowledgeLegend } from '@/components/ingredient-art';
 import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
@@ -32,6 +32,7 @@ export default function ExploreKitchenScreen() {
           Household uses, traditional context, ordinary food preparation, storage and the cautions that matter — for the
           ingredients already in Indian kitchens.
         </Text>
+        <TextButton label="Browse all preparations" onPress={() => router.push('/preparations')} />
       </View>
 
       <Card style={styles.statsCard}>

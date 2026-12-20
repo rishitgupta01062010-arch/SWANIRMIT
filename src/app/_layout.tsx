@@ -7,9 +7,15 @@ export default function RootLayout() {
     <AppProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="index" /><Stack.Screen name="auth" /><Stack.Screen name="account" /><Stack.Screen name="(tabs)" />
-        <Stack.Screen name="questionnaire" /><Stack.Screen name="results" /><Stack.Screen name="recipe/[id]" />
-        <Stack.Screen name="ingredients" /><Stack.Screen name="ingredient/[id]" /><Stack.Screen name="demo" />
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="questionnaire" />
+        <Stack.Screen name="results" />
+        <Stack.Screen name="preparations" />
+        <Stack.Screen name="recipe/[id]" />
+        <Stack.Screen name="ingredients" />
+        <Stack.Screen name="ingredient/[id]" />
+        <Stack.Screen name="demo" />
       </Stack>
     </AppProvider>
   );

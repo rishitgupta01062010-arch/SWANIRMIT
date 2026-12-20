@@ -36,12 +36,12 @@ const STEPS: DemoStep[] = [
     look: 'Point out that SWANIRMIT does not add more claims — it adds judgement and caution.',
   },
   {
-    title: 'An optional account in under a minute',
-    eyebrow: 'STEP 3 · OPTIONAL ACCOUNT',
-    body: 'An account is optional. With an account, your kitchen list, display name and saved check summaries stay with your email. Without one, everything stays on this device.',
-    look: 'Show that the account is optional, then return here. The journey continues inside the real product.',
-    action: 'Create an account or log in',
-    route: '/auth?mode=signup',
+    title: 'No account, no sign-up, no barriers',
+    eyebrow: 'STEP 3 · OPEN TO EVERYONE',
+    body: 'SWANIRMIT is public and account-free. A visitor scans the QR code, taps Start Wellness Check and gets guidance straight away. Saved checks stay only in that visitor’s browser.',
+    look: 'Show that there is no login, email or password anywhere. The app opens straight from the public website.',
+    action: 'Browse preparations',
+    route: '/preparations',
   },
   {
     title: 'A kitchen, not a shopping list',
@@ -117,7 +117,7 @@ function emergencyExample() {
 }
 
 export default function DemoScreen() {
-  const { inventory, profile, startFreshCheck } = useApp();
+  const { inventory, startFreshCheck } = useApp();
   const [index, setIndex] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const step = STEPS[index];
@@ -218,13 +218,10 @@ export default function DemoScreen() {
         </View>
       </Card>
 
-      {profile ? <Text style={styles.profileNote}>Display profile: {profile.name}. Your saved profile is not changed by the demo.</Text> : null}
-
       <Card style={styles.resetCard}>
         <Text style={styles.resetTitle}>Demo reset</Text>
         <Text style={styles.resetCopy}>
-          Clears the guided demo position and any demo-only marker. It never deletes your saved profile, kitchen list or
-          history.
+          Clears the guided demo position and any demo-only marker. It never deletes your kitchen list, history or favourites.
         </Text>
         {confirmReset ? (
           <View style={styles.confirmRow}>

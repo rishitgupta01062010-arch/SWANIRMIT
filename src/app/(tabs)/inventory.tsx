@@ -52,6 +52,7 @@ export default function InventoryScreen() {
           </View>
         </View>
         <PrimaryButton label="Explore Your Kitchen" tone="light" onPress={() => router.push('/ingredients')} />
+        <PrimaryButton label="Browse all preparations" tone="light" onPress={() => router.push('/preparations')} />
       </Card>
 
       <SectionTitle title="Your Kitchen Potential" />

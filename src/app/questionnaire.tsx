@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BackButton, Card, PrimaryButton, SafetyNote, Screen } from '@/components/app-ui';
+import { FadeIn, ProgressBar } from '@/components/motion';
 import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
 import { seedAssessment, toggleSymptom } from '@/lib/questionnaire-state';
@@ -44,7 +45,6 @@ export default function QuestionnaireScreen() {
   );
   const index = Math.min(step, steps.length - 1);
   const current = steps[index];
-  const progress = `${((index + 1) / steps.length) * 100}%`;
 
   const toggleList = (key: 'warningSigns' | 'headacheWarningSigns' | 'symptoms', value: string) =>
     setData((prev) =>
@@ -71,8 +71,9 @@ export default function QuestionnaireScreen() {
           <Text style={styles.stepName}>{STEP_TITLES[current]}</Text>
           <Text style={styles.stepCount}>{index + 1} of {steps.length}</Text>
         </View>
-        <View style={styles.track}><View style={[styles.fill, { width: progress }]} /></View>
+        <ProgressBar percent={(index + 1) / steps.length} label={`Step ${index + 1} of ${steps.length}: ${STEP_TITLES[current]}`} />
       </View>
+      <FadeIn trigger={current} style={styles.stepBody}>
 
       {current === 'safety' ? (
         <View style={styles.block}>
@@ -137,6 +138,7 @@ export default function QuestionnaireScreen() {
       ) : null}
       {current === 'medication' ? <TextStep title="Any medication already taken?" copy="Include medicines, supplements, or herbal products if you would like a pharmacist-check reminder. Do not stop or change medication because of this app." value={data.medications} placeholder="e.g. cough syrup, prescribed medicine — or leave blank" onChange={(medications) => setData({ ...data, medications })} /> : null}
 
+      </FadeIn>
       <PrimaryButton label={index === steps.length - 1 ? 'See my kitchen ideas' : 'Continue'} disabled={!canAdvance} onPress={continueCheck} />
     </Screen>
   );
@@ -151,6 +153,7 @@ function TextStep({ title, copy, value, placeholder, onChange }: { title: string
 }
 
 const styles = StyleSheet.create({
+  stepBody: { gap: 18 },
   progressBlock: { gap: 8 },
   progressLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   stepName: { color: palette.leaf, fontFamily: font, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },

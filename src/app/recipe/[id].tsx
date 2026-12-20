@@ -6,6 +6,8 @@ import { BackButton, Card, Pill, PrimaryButton, SafetyNote, Screen, TextButton }
 import { IngredientGuide, MeasurementGuide } from '@/components/kitchen-guides';
 import { KitchenAssistant } from '@/components/kitchen-assistant';
 import { displayFont, font, palette, radius } from '@/constants/design';
+import { useApp } from '@/context/app-context';
+import { categoryForRecipe } from '@/lib/preparation-library';
 import { getRecipeGuide } from '@/lib/recipe-guides';
 import { getRecipe, RECIPES } from '@/lib/wellness-engine';
 
@@ -26,6 +28,8 @@ export default function RecipeDetailScreen() {
   const askParam = Array.isArray(params.ask) ? params.ask[0] : params.ask;
   const recipe = getRecipe(id);
   const guide = getRecipeGuide(recipe?.id);
+  const { favourites, toggleFavourite } = useApp();
+  const saved = recipe ? favourites.includes(recipe.id) : false;
   const [guided, setGuided] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [guideTab, setGuideTab] = useState<'measurements' | 'prep'>('measurements');
@@ -60,6 +64,19 @@ export default function RecipeDetailScreen() {
         <Text style={styles.eyebrow}>TRADITIONAL KITCHEN PREPARATION · {recipe.time.toUpperCase()}</Text>
         <Text style={styles.title}>{recipe.title}</Text>
         <Text style={styles.copy}>{guide?.summary ?? recipe.mayHelp}</Text>
+        <View style={styles.heroMeta}>
+          <View style={styles.categoryChip}><Text style={styles.categoryText}>{categoryForRecipe(recipe).toUpperCase()}</Text></View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={saved ? `Remove ${recipe.title} from favourites` : `Save ${recipe.title} to favourites`}
+            accessibilityState={{ selected: saved }}
+            onPress={() => void toggleFavourite(recipe.id)}
+            style={({ pressed }) => [styles.favButton, saved && styles.favButtonOn, pressed && styles.pressed]}
+          >
+            <Text style={[styles.favGlyph, saved && styles.favGlyphOn]}>{saved ? '♥' : '♡'}</Text>
+            <Text style={[styles.favLabel, saved && styles.favGlyphOn]}>{saved ? 'Saved in favourites' : 'Save to favourites'}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <Card style={styles.traditionalCard}>
@@ -140,7 +157,7 @@ export default function RecipeDetailScreen() {
           </Card>
 
           <Card style={styles.serveCard}>
-            <Text style={styles.cardTitle}>How to serve it</Text>
+            <Text style={styles.cardTitle}>{recipe.kind === 'practice' ? 'How to use it' : 'How to serve it'}</Text>
             <Text style={styles.serveText}>{recipe.serve}</Text>
           </Card>
 
@@ -185,6 +202,14 @@ const styles = StyleSheet.create({
   eyebrow: { color: palette.leaf, fontFamily: font, fontSize: 9.5, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
   title: { color: palette.forestDark, fontFamily: displayFont, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.3 },
   copy: { color: palette.textMuted, fontFamily: font, fontSize: 15, lineHeight: 22 },
+  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 },
+  categoryChip: { paddingVertical: 6, paddingHorizontal: 11, borderRadius: radius.pill, backgroundColor: palette.leafSoft, borderWidth: 1, borderColor: 'rgba(92,139,60,0.20)' },
+  categoryText: { color: palette.forest, fontFamily: font, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 },
+  favButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingVertical: 6, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: palette.cream, borderWidth: 1, borderColor: palette.line },
+  favButtonOn: { backgroundColor: palette.lotusSoft, borderColor: 'rgba(217,140,150,0.4)' },
+  favGlyph: { color: palette.textMuted, fontSize: 17, lineHeight: 19 },
+  favLabel: { color: palette.forestDark, fontFamily: font, fontSize: 12, fontWeight: '700' },
+  favGlyphOn: { color: '#A8454F' },
   traditionalCard: { gap: 6, backgroundColor: palette.brownSoft, borderColor: 'rgba(122,78,44,0.14)' },
   traditionalLabel: { color: palette.brown, fontFamily: font, fontSize: 9.5, fontWeight: '800', letterSpacing: 1.1 },
   traditionalText: { color: '#5C4530', fontFamily: displayFont, fontSize: 14.5, lineHeight: 22, fontStyle: 'italic' },

@@ -7,6 +7,7 @@
  */
 
 import { CUP_TEXT, PINCH_TEXT, TEASPOON_TEXT, prepTip } from './kitchen-guides';
+import { RECIPES } from './wellness-engine';
 
 export type GuideFaq = {
   /** Normalized (lowercase, no punctuation) phrases that should match this answer. */
@@ -709,7 +710,27 @@ const GUIDES: Record<string, RecipeGuide> = {
   },
 };
 export function getRecipeGuide(id?: string): RecipeGuide | undefined {
-  return id ? GUIDES[id] : undefined;
+  if (!id) return undefined;
+  if (GUIDES[id]) return GUIDES[id];
+  const recipe = RECIPES.find((item) => item.id === id);
+  if (!recipe) return undefined;
+  // Newer preparations use the recipe data itself as the guide. The safety
+  // fields are the same ones shown on the recipe page, so nothing is invented.
+  return {
+    summary: recipe.mayHelp,
+    prepTips: {},
+    glossary: {},
+    stepExplanations: recipe.steps,
+    stepTerms: recipe.steps.map(() => []),
+    timing: `About ${recipe.time}. Follow the steps in order and keep the amounts as listed.`,
+    faqs: [
+      { triggers: ['safe', 'child', 'kid', 'baby', 'age'], answer: recipe.ageNote },
+      { triggers: ['allergy', 'allergic'], answer: recipe.allergyNote },
+      { triggers: ['medicine', 'medication', 'tablet', 'pharmacist'], answer: recipe.interactions },
+      { triggers: ['pregnan', 'breastfeed'], answer: recipe.pregnancyNote },
+    ],
+    suggestedQuestions: ['Is this safe for my child?', 'What if I am allergic?', 'Can I take it with my medicine?'],
+  };
 }
 
 

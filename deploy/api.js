@@ -1042,6 +1042,28 @@ export async function handleApi(request, env) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method.toUpperCase();
 
+  // Public account-free release: the old account API is disabled safely.
+  // D1 tables and existing user rows are left untouched, and no schema or
+  // maintenance steps run here. Health stays available for monitoring.
+  if (method === 'GET' && path === '/api/health') {
+    return json({ ok: true, service: 'swanirmit-api', mode: 'account-free', accounts: 'disabled', time: new Date().toISOString() });
+  }
+  return json(
+    {
+      ok: false,
+      error: 'accounts_disabled',
+      message: 'Accounts are no longer used. SWANIRMIT works without an account, and saved checks stay in this browser.',
+    },
+    410,
+  );
+}
+
+// Kept for rollback only. Not reachable while accounts are disabled above.
+async function legacyHandleApi(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const method = request.method.toUpperCase();
+
   if (!env.DB) {
     return fail(503, 'database_not_configured', 'The account database is not attached to this site yet.');
   }

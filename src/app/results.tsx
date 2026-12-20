@@ -8,6 +8,7 @@ import { displayFont, font, palette, radius } from '@/constants/design';
 import { useApp } from '@/context/app-context';
 import { evaluateWellness, ingredientLabel, type Suggestion } from '@/lib/wellness-engine';
 import { KITCHEN_INGREDIENTS } from '@/lib/kitchen';
+import { categoryForRecipe } from '@/lib/preparation-library';
 
 const labelFor = (ingredient: string) => KITCHEN_INGREDIENTS.find((item) => item.name === ingredient)?.label ?? ingredientLabel(ingredient);
 
@@ -25,19 +26,32 @@ function Detail({ title, children }: { title: string; children: string }) {
 }
 
 function PreparationCard({ suggestion }: { suggestion: Suggestion }) {
+  const { favourites, toggleFavourite } = useApp();
   const [showCautions, setShowCautions] = useState(false);
   const ready = suggestion.missing.length === 0;
+  const saved = favourites.includes(suggestion.id);
 
   return (
     <Card style={styles.suggestion}>
       <View style={styles.suggestionTop}>
         <View style={styles.recipeIcon}><Text style={styles.recipeEmoji}>{suggestion.icon}</Text></View>
         <View style={styles.suggestionTitleWrap}>
+          <Text style={styles.suggestionCategory}>{categoryForRecipe(suggestion).toUpperCase()}</Text>
           <Text style={styles.suggestionTitle}>{suggestion.title}</Text>
           <Text style={styles.time}>
             ◷ {suggestion.time} · {suggestion.kind === 'practice' ? 'household practice' : 'traditional home preparation'}
           </Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saved ? `Remove ${suggestion.title} from favourites` : `Save ${suggestion.title} to favourites`}
+          accessibilityState={{ selected: saved }}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          onPress={() => void toggleFavourite(suggestion.id)}
+          style={({ pressed }) => [styles.favButton, saved && styles.favButtonOn, pressed && styles.pressed]}
+        >
+          <Text style={[styles.favGlyph, saved && styles.favGlyphOn]}>{saved ? '♥' : '♡'}</Text>
+        </Pressable>
       </View>
 
       <View style={styles.reasonBlock}>
@@ -153,11 +167,15 @@ export default function ResultsScreen() {
           ? 'suggestions_available'
           : 'comfort_guidance';
     const withholdReason = result.urgent ? result.urgentReason : result.withholdPreparations ? result.withholdReason : undefined;
+    const guidance = result.urgent ? result.care.subtitle : result.withholdPreparations ? result.withholdReason : result.summary;
     void saveCheck({
       symptoms: draft.symptoms,
       suggestions: result.suggestions.map((item) => item.title),
       urgent: result.urgent,
       status,
+      level: result.level,
+      answers: draft,
+      ...(guidance ? { guidance } : {}),
       ...(withholdReason ? { withholdReason } : {}),
       ...(draftSavedAt ? { draftSavedAt } : {}),
     });
@@ -167,10 +185,10 @@ export default function ResultsScreen() {
     return (
       <Screen>
         <BackButton onPress={() => router.back()} />
-        <Card>
+        <Card style={styles.noneCard}>
           <Text style={styles.emptyTitle}>No check in progress</Text>
           <Text style={styles.noneCopy}>Start a short wellness check to see kitchen options and comfort guidance.</Text>
-          <TextButton label="Start a wellness check" onPress={() => { startFreshCheck(); router.replace('/questionnaire'); }} />
+          <PrimaryButton label="Start Wellness Check" onPress={() => { startFreshCheck(); router.replace('/questionnaire'); }} />
         </Card>
       </Screen>
     );
@@ -188,6 +206,11 @@ export default function ResultsScreen() {
     router.replace('/questionnaire');
   };
 
+  const startAnother = () => {
+    startFreshCheck();
+    router.replace('/questionnaire');
+  };
+
   return (
     <Screen>
       <BackButton onPress={goBack} />
@@ -196,11 +219,23 @@ export default function ResultsScreen() {
         <Text style={[styles.eyebrow, urgent && styles.eyebrowUrgent]}>
           {urgent ? 'SWANIRMIT · URGENT SAFETY GUIDANCE' : 'SWANIRMIT · YOUR KITCHEN WELLNESS GUIDE'}
         </Text>
-        <Text style={styles.title}>
+        <Text style={[styles.title, urgent && styles.titleUrgent]}>
           {urgent ? 'Please get emergency help now.' : 'Your SWANIRMIT Kitchen Wellness Guide'}
         </Text>
         <Text style={styles.copy}>{urgent ? result.urgentReason : result.summary}</Text>
       </View>
+
+      {urgent ? (
+        <View style={styles.emergencyBanner}>
+          <Text style={styles.emergencyBannerIcon}>🚨</Text>
+          <View style={styles.emergencyBannerCopy}>
+            <Text style={styles.emergencyBannerTitle}>Emergency — call 112 in India now</Text>
+            <Text style={styles.emergencyBannerText}>Do not wait. No food, drink, herbal preparation or home remedy is shown for this result.</Text>
+          </View>
+        </View>
+      ) : null}
+
+      {urgent ? <ImmediateCarePanel care={result.care} /> : null}
 
       <Card style={styles.answersCard}>
         <Text style={styles.miniLabel}>WHAT YOU TOLD US</Text>
@@ -234,14 +269,15 @@ export default function ResultsScreen() {
           </View>
         ) : null}
         {draftSavedAt ? <Text style={styles.answerMeta}>Answers recorded {new Date(draftSavedAt).toLocaleString()}</Text> : null}
+        <Text style={styles.savedNote}>Saved in this device&apos;s History.</Text>
         <TextButton label="Change my answers" onPress={() => { beginEditAnswers(); router.push('/questionnaire'); }} />
       </Card>
 
-      {result.withholdReason ? (
-        <SafetyNote kind={urgent ? 'urgent' : 'warning'}>{result.withholdReason}</SafetyNote>
+      {!urgent && result.withholdReason ? (
+        <SafetyNote kind="warning">{result.withholdReason}</SafetyNote>
       ) : null}
 
-      <ImmediateCarePanel care={result.care} />
+      {!urgent ? <ImmediateCarePanel care={result.care} /> : null}
 
       {urgent ? (
         <>
@@ -249,7 +285,8 @@ export default function ResultsScreen() {
             <Text style={styles.cardTitle}>Why you are seeing this</Text>
             {result.rules.map((rule) => <Text key={rule} style={styles.ruleText}>• {rule}</Text>)}
           </Card>
-          <PrimaryButton label="Return home" onPress={() => { router.replace('/home'); void clearDraft(); }} />
+          <PrimaryButton label="Start another check" onPress={startAnother} />
+          <PrimaryButton label="Return home" tone="light" onPress={() => { startFreshCheck(); router.replace('/home'); }} />
         </>
       ) : (
         <>
@@ -265,8 +302,7 @@ export default function ResultsScreen() {
             <Card style={styles.noneCard}>
               <Text style={styles.cardTitle}>No preparation is the right choice here</Text>
               <Text style={styles.noneCopy}>
-                SWANIRMIT will not invent a preparation just to fill this space. The comfort steps above, and the everyday
-                options below, are the honest answer for what you described.
+                SWANIRMIT will not invent a preparation just to fill this space. The comfort steps above, and the everyday options below, are the honest answer for what you described.
               </Text>
             </Card>
           )}
@@ -274,8 +310,7 @@ export default function ResultsScreen() {
           <Card style={styles.alternativesCard}>
             <Text style={styles.cardTitle}>Everyday options alongside this</Text>
             <Text style={styles.alternativesCopy}>
-              These are not preparations and they are not treatments. They are ordinary things that help many people feel
-              more comfortable.
+              These are not preparations and they are not treatments. They are ordinary things that help many people feel more comfortable.
             </Text>
             {result.alternatives.map((item) => <Bullet key={item}>{item}</Bullet>)}
           </Card>
@@ -291,8 +326,7 @@ export default function ResultsScreen() {
             <Card style={styles.exploreCard}>
               <Text style={styles.cardTitle}>Learn about these ingredients</Text>
               <Text style={styles.exploreCopy}>
-                Household uses, traditional context, storage, cautions and preparation notes — with traditional use labelled
-                as traditional use.
+                Household uses, traditional context, storage, cautions and preparation notes — with traditional use labelled as traditional use.
               </Text>
               <View style={styles.pillRow}>
                 {result.ingredientIds.map((id) => (
@@ -307,6 +341,7 @@ export default function ResultsScreen() {
                 ))}
               </View>
               <TextButton label="Explore your kitchen" onPress={() => router.push('/ingredients')} />
+              <TextButton label="Browse all preparations" onPress={() => router.push('/preparations')} />
             </Card>
           ) : null}
 
@@ -315,7 +350,7 @@ export default function ResultsScreen() {
             {result.generalGuidance.map((item) => <Bullet key={item}>{item}</Bullet>)}
           </Card>
 
-          {!urgent && result.care.warningSigns.length ? (
+          {result.care.warningSigns.length ? (
             <Card style={styles.whenToSeekCard}>
               <Text style={styles.cardTitle}>When and how to seek professional help</Text>
               <Text style={styles.whenToSeekIntro}>
@@ -351,9 +386,10 @@ export default function ResultsScreen() {
           </Card>
 
           <Text style={styles.footnote}>
-            Traditional use is described as traditional use. It is not the same as proven medical evidence, and nothing here
-            is a diagnosis or a prescription.
+            Traditional use is described as traditional use. It is not the same as proven medical evidence, and nothing here is a diagnosis or a prescription.
           </Text>
+
+          <PrimaryButton label="Start another check" onPress={startAnother} />
           <PrimaryButton label="Finish and view history" tone="light" onPress={() => { router.replace('/history'); void clearDraft(); }} />
         </>
       )}
@@ -366,11 +402,18 @@ const styles = StyleSheet.create({
   eyebrow: { color: palette.leaf, fontFamily: font, fontSize: 9.5, letterSpacing: 1.1, fontWeight: '800' },
   eyebrowUrgent: { color: palette.red },
   title: { color: palette.forestDark, fontFamily: displayFont, fontSize: 27, lineHeight: 33, fontWeight: '700', letterSpacing: -0.3 },
+  titleUrgent: { color: '#6B2522' },
   copy: { color: palette.textMuted, fontFamily: font, fontSize: 14, lineHeight: 21 },
+  emergencyBanner: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 15, borderRadius: radius.large, backgroundColor: palette.red },
+  emergencyBannerIcon: { fontSize: 24 },
+  emergencyBannerCopy: { flex: 1, gap: 3 },
+  emergencyBannerTitle: { color: '#FFFDF7', fontFamily: font, fontSize: 15, fontWeight: '800', lineHeight: 20 },
+  emergencyBannerText: { color: '#FFE9E5', fontFamily: font, fontSize: 12.5, lineHeight: 18 },
   answersCard: { gap: 8, backgroundColor: palette.cream },
   answerChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   answerChipText: { color: palette.forestDark, fontFamily: font, fontSize: 12, fontWeight: '700' },
   answerMeta: { color: palette.textMuted, fontFamily: font, fontSize: 12, lineHeight: 17 },
+  savedNote: { color: palette.leaf, fontFamily: font, fontSize: 11.5, fontWeight: '700' },
   flagBlock: { gap: 5, paddingTop: 2 },
   flagLabel: { color: palette.red, fontFamily: font, fontSize: 9.5, fontWeight: '800', letterSpacing: 1 },
   flagChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: palette.redSoft, borderWidth: 1, borderColor: 'rgba(168,58,50,0.24)' },
@@ -388,8 +431,13 @@ const styles = StyleSheet.create({
   recipeIcon: { width: 50, height: 50, backgroundColor: palette.leafSoft, borderRadius: radius.medium, alignItems: 'center', justifyContent: 'center' },
   recipeEmoji: { fontSize: 25 },
   suggestionTitleWrap: { flex: 1, gap: 3 },
+  suggestionCategory: { color: palette.leaf, fontFamily: font, fontSize: 8.5, fontWeight: '800', letterSpacing: 0.8 },
   suggestionTitle: { color: palette.forestDark, fontFamily: displayFont, fontSize: 20, lineHeight: 25, fontWeight: '700' },
   time: { color: palette.textMuted, fontFamily: font, fontSize: 11.5 },
+  favButton: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.cream, borderWidth: 1, borderColor: palette.line },
+  favButtonOn: { backgroundColor: palette.lotusSoft, borderColor: 'rgba(217,140,150,0.4)' },
+  favGlyph: { color: palette.textMuted, fontSize: 21, lineHeight: 23 },
+  favGlyphOn: { color: '#A8454F' },
   reasonBlock: { gap: 3, padding: 11, borderRadius: radius.small, backgroundColor: palette.leafSoft },
   reasonLabel: { color: palette.leaf, fontFamily: font, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
   reasonText: { color: palette.forest, fontFamily: font, fontSize: 12.5, lineHeight: 18, fontWeight: '600' },
