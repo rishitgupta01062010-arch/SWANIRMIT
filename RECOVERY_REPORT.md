@@ -88,14 +88,12 @@ Note: PBKDF2 iterations are capped at 100,000 by Cloudflare Workers Web Crypto (
 | `node scripts/questionnaire-matrix-audit.mjs` | **PASSED** all safety assertions across **19,205** combinations |
 | `node scripts/state-regression-tests.mjs` | **PASSED 95** state checks |
 | `node scripts/journey-tests.mjs` | **PASSED 93** required journey checks |
-| `node server-tests/run-api-tests.mjs` | **PASSED 15 / 15** API tests (includes CSP headers, session rotation and cap, expired-session cleanup, and cross-account hardening) |
+| `node server-tests/run-api-tests.mjs` | **PASSED 15 / 15** API tests (includes CSP on all main routes, session rotation and cap, expired-session cleanup, and cross-account hardening) |
 | `node scripts/browser-tests.mjs` | **PASSED 31** browser checks (real headless Chrome, incl. service worker cache inspection) |
+| `node scripts/offline-tests.mjs` | **PASSED 8 / 8** offline checks (real headless Chrome, Worker process stopped after load) |
 | `npx tsc --noEmit` | exit 0 |
 | `npx expo lint` | exit 0 |
 | `npx expo export --platform web` | exit 0 |
-| `bash scripts/prepare-deploy.sh` | exit 0 (writes `version.json` for build `2026.12.19-2`) |
-| `npx expo export --platform web` | exit 0 |
-| `bash scripts/prepare-deploy.sh` | exit 0 (writes `version.json` for build `2026.12.19-2`) |
 | `bash scripts/prepare-deploy.sh` | exit 0 (writes `version.json` for build `2026.12.19-2`) |
 | Preview HTTPS smoke (Chrome: mild cough → Level A, no overflow, register shows clear server message, 0 page errors) | Passed (on the earlier build) |
 
@@ -204,11 +202,108 @@ is still on `2026.12.19-1`; nothing has been deployed to Sites.
 | Engine, matrix, state, journeys | all passed (28,201; 19,205; 95; 93) |
 | `npx tsc --noEmit`, `npx expo lint`, `expo export` | all exit 0 |
 
+## 10c. Priority 1 review and offline test (2026-12-20)
+
+No deployment was made in this round. Preview and production were not changed.
+Production `/version.json` was read (GET) and still reports `2026.12.07-5`.
+
+### 1. Review of hardening commits `4f9bb38` and `8709604`
+- **Engine untouched:** `git diff 8586125..HEAD` shows no change to
+  `src/lib/wellness-engine.ts`, `ingredient-library.ts`, `recipe-guides.ts`,
+  `kitchen-guides.ts` or `kitchen-assistant.ts`. Emergency, allergy, age and
+  pregnancy rules are unchanged. All wellness suites still pass.
+- **CSP:** every HTML document goes through `htmlResponse()` with a per-page
+  policy. `script-src` is `'self'` plus exact SHA-256 hashes of the page's
+  inline scripts; it has no `unsafe-inline` and no `unsafe-eval`.
+  `style-src` keeps `'unsafe-inline'` because React Native Web needs style
+  attributes. `/sw.js` has `default-src 'self'; connect-src 'self'`; API,
+  manifest, assets and `/version.json` have `default-src 'none'`.
+  - Small fix: HEAD responses now include the same script hashes as GET.
+  - Test fix: the API CSP test now checks all main routes (`/`, `/account`,
+    `/auth`, `/home`, `/questionnaire`, `/results`, `/inventory`, `/history`,
+    `/profile`, `/ingredients`, `/ingredient/ginger`,
+    `/recipe/ginger-lemon-sipper`, `/demo`, `/offline.html`, `/unknown-route`)
+    and requires each one to answer with 200 and no redirect.
+- **Sessions:** login deletes the presented session token and issues a new
+  one. A user keeps at most 10 newest sessions; older ones fail with 401.
+  Logout deletes the session row and sends `Max-Age=0` with `Expires=1970`.
+  Expired sessions are rejected and deleted on read. Password reset deletes
+  all sessions. Account deletion deletes all rows. All checked by tests.
+- **D1 cleanup:** `cleanupExpiredRows()` removes only expired sessions,
+  expired or used (>24 h) email tokens, rate-limit windows older than 24 h,
+  and (local dev mode only) old dev outbox mail. It never touches users,
+  profiles, inventory, history or active sessions/tokens. It runs at most
+  once per hour with an atomic claim, plus the cron `17 3 * * *`.
+- **Isolation:** every private query is scoped by the session user id:
+  profile PUT, inventory PUT, history list/create/clear/delete, export and
+  deletion. A body `userId` or `email` is ignored. Cross-account reads,
+  writes, exports and deletes fail (404 for foreign records; 403 for a wrong
+  password on deletion). Covered by API and browser tests.
+- **Service worker:** `swanirmit-v3` never intercepts `/api/*` or
+  `/version.json`; navigations are network-only and never read a cached page;
+  it caches only `/offline.html`, `/manifest.webmanifest`, `/icon.png` and
+  hashed `/_expo/` and `/assets/` files; `no-store` responses are not stored.
+
+### 2. Offline test and a real bug found and fixed
+New test: `scripts/offline-tests.mjs` (`npm run test:offline`). To make offline
+reliable, it stops the Worker process after the app loads and the service
+worker controls the page. A stopped server is a real total network failure.
+(Playwright `setOffline()` did not reliably block the local Worker, so the test
+does not use it.)
+
+**Bug found by the new test:** offline navigation showed Chrome's own error
+page instead of the offline notice.
+- Cause: Cloudflare Assets redirects `/offline.html` to `/offline` (307). The
+  service worker cached that redirected response. Browsers reject a page
+  navigation that is answered with a redirected response.
+- Fix in `deploy/web-worker.js`: `/offline.html` and other `.html` URLs now
+  fetch the clean asset and return 200 directly, with no redirect. The unknown
+  route shell now fetches `/` directly. The `.html` fallback only accepts a
+  200 HTML response.
+- Fix in `public/sw.js`: the offline page is stored as a rebuilt, non-redirected
+  response (HTML text with `no-store`), and it is served as a fresh response
+  with a strict CSP (`default-src 'none'`, inline styles only). There is no
+  script in it. A direct `/offline.html` request also gets this safe response.
+- Tests added: API test checks all main routes and `/profile.html` answer 200
+  with no redirect; offline test checks the cached offline entry is not a
+  redirected response.
+
+The offline test now passes 8 of 8 checks:
+- signed-in `/profile` shows the account online; service worker controls it
+- cache holds only public files; no `/api`, no page HTML, no account email
+- after the Worker stops, `/api/me` fails and returns no cached data
+- reloading `/profile` offline shows the static offline notice (with the
+  emergency reminder), not the account email or account controls
+- `/history`, `/account`, `/profile` and `/` offline show the notice and no
+  private data
+- cache stays limited to public files after offline navigation
+- no uncaught page errors caused by offline mode
+
+### 3. Regression results in this round (all run again)
+| Check | Result |
+| --- | --- |
+| Engine | PASSED 28,201 / 28,201 |
+| Questionnaire matrix | PASSED 19,205 combinations |
+| State regression | PASSED 95 checks |
+| Required journeys | PASSED 93 checks |
+| API tests | PASSED 15 / 15 |
+| Browser tests | PASSED 31 / 31 |
+| Offline tests | PASSED 8 / 8 |
+| `npx tsc --noEmit` | exit 0 |
+| `npx expo lint` | exit 0 |
+| `npx expo export --platform web` | exit 0 |
+| `bash scripts/prepare-deploy.sh` | exit 0 (build `2026.12.19-2`) |
+
+Limit: offline is now proven in desktop Chrome with a stopped local Worker.
+It is not yet proven on a real phone, in iOS Safari, or in installed (home
+screen) mode. Those rows in `docs/14-physical-device-test-checklist.md` stay
+NOT PERFORMED.
+
 ## 11. Remaining limitations
 
 1. **Email delivery needs credentials.** Until RESEND_API_KEY and EMAIL_FROM are added to the preview environment, account registration and password reset on the preview cannot send real emails (the UI shows the clear server message). All auth flows were verified locally with the dev outbox transport.
 2. **The new build is not deployed to Sites.** The live preview is still build 2026.12.19-1; the hardening build 2026.12.19-2 is built and tested locally. Deploy it to preview only with your approval, then re-run the browser smoke test on the preview URL.
-3. **Offline behaviour was not proven in the browser harness.** Chrome offline mode did not block the local Wrangler server in some runs, so the tests assert the worker source and cache contents. Real offline behaviour must be checked on a phone before it can be claimed.
+3. **Offline is proven on desktop Chrome only.** `scripts/offline-tests.mjs` stops the local Worker after load and passes all 8 checks. Real phones, iOS Safari and installed (home-screen) mode are still not tested; use the device checklist before claiming offline support there.
 4. **Production is not promoted.** It stays on 2026.12.07-5 (device-only) until approval and after the production email secrets are set.
 5. **No physical-device, Safari, Firefox or Edge testing.** Only Chrome and Chromium were exercised.
 6. **No clinical, pharmacist or regulatory review; no real-world pilot.**

@@ -98,7 +98,9 @@ function buildPageCsp(hashes, isHttps) {
 }
 
 async function htmlResponse(html, status, request, cacheKey) {
-  const hashes = request.method === 'HEAD' ? [] : await getInlineScriptHashes(cacheKey, html);
+  // Compute the hashes for every response, including HEAD, so a HEAD request
+  // reports the same policy as the matching GET request.
+  const hashes = await getInlineScriptHashes(cacheKey, html);
   const isHttps = new URL(request.url).protocol === 'https:';
   return new Response(html, {
     status,
@@ -134,15 +136,27 @@ export default {
       }
     }
 
+    // Cloudflare Assets redirects /page.html to /page (pretty URLs). Serve the
+    // clean asset directly so /offline.html and other .html files answer with
+    // 200 at their own address. A cached redirect must never answer a page
+    // navigation: browsers reject a navigation served with a redirected response.
+    if (/\.html$/i.test(path)) {
+      const cleanPath = path.replace(/\.html$/i, '') || '/';
+      const direct = await env.ASSETS.fetch(new URL(cleanPath, url));
+      if (direct.status === 200) {
+        return htmlResponse(await direct.text(), 200, request, path);
+      }
+    }
+
     const response = await env.ASSETS.fetch(request);
     if (response.status === 404) {
       if (!/\.[a-z0-9]+$/i.test(path)) {
         const html = await env.ASSETS.fetch(new URL(`${path.replace(/\/$/, '')}.html`, url));
-        if (html.status !== 404) {
+        if (html.status === 200 && (html.headers.get('Content-Type') || '').includes('text/html')) {
           return htmlResponse(await html.text(), 200, request, path);
         }
       }
-      const shell = await env.ASSETS.fetch(new URL('/index.html', url));
+      const shell = await env.ASSETS.fetch(new URL('/', url));
       return htmlResponse(await shell.text(), 200, request, '__shell__');
     }
 

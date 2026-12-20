@@ -385,8 +385,15 @@ test('rate limiting and unknown routes', async () => {
 // ── Hardening pass: CSP, session rotation, cleanup, isolation ────────────────
 
 test('CSP and security headers are present on pages, assets and API', async () => {
-  for (const path of ['/', '/account', '/home', '/auth', '/offline.html', '/unknown-route']) {
-    const response = await fetch(`${BASE}${path}`);
+  const routes = [
+    '/', '/account', '/auth', '/home', '/questionnaire', '/results', '/inventory', '/history',
+    '/profile', '/ingredients', '/ingredient/ginger', '/recipe/ginger-lemon-sipper', '/demo',
+    '/offline.html', '/unknown-route',
+  ];
+  for (const path of routes) {
+    // Manual redirect mode: every route must answer directly with 200, never
+    // with a 307 redirect (a cached redirect breaks offline page navigation).
+    const response = await fetch(`${BASE}${path}`, { redirect: 'manual' });
     assert.equal(response.status, 200, `${path} status`);
     const csp = response.headers.get('content-security-policy') || '';
     assert.match(csp, /default-src 'self'/, `${path} default-src`);
@@ -414,6 +421,7 @@ test('CSP and security headers are present on pages, assets and API', async () =
     if (path === '/offline.html') {
       const html = await response.text();
       assert.equal(/<script/i.test(html), false, 'offline page must not need scripts');
+      assert.equal((await fetch(`${BASE}/profile.html`, { redirect: 'manual' })).status, 200, '/profile.html must answer directly');
     }
   }
 

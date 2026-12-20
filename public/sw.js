@@ -13,7 +13,9 @@
 // - A new service worker deletes every older cache on activate.
 const CACHE_VERSION = 'swanirmit-v3';
 const OFFLINE_URL = '/offline.html';
-const CORE = [OFFLINE_URL, '/manifest.webmanifest', '/icon.png'];
+const CORE_PUBLIC = ['/manifest.webmanifest', '/icon.png'];
+const OFFLINE_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 function isPrivatePath(pathname) {
   return pathname === '/api' || pathname.startsWith('/api/') || pathname === '/version.json';
@@ -30,11 +32,60 @@ function canStore(response) {
   return !/no-store/i.test(cacheControl);
 }
 
+// Copy the offline notice into the cache as a new, non-redirected response.
+// Browsers reject a page navigation that is answered with a redirected
+// response (Cloudflare Assets redirects /offline.html to /offline), so the
+// stored copy must be rebuilt from the HTML text.
+async function refreshOfflinePage(cache) {
+  try {
+    const response = await fetch(OFFLINE_URL, { cache: 'no-store' });
+    if (!response || !response.ok) return;
+    const html = await response.text();
+    if (!html) return;
+    await cache.put(
+      OFFLINE_URL,
+      new Response(html, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      }),
+    );
+  } catch {
+    // No connection at install time: keep any existing copy.
+  }
+}
+
+// Return the cached offline notice as a fresh, non-redirected response with
+// a strict policy. It contains no scripts and no account data.
+async function offlineNotice() {
+  try {
+    const hit = await caches.match(OFFLINE_URL);
+    if (!hit) return Response.error();
+    const html = await hit.text();
+    return new Response(html, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': OFFLINE_CSP,
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+      },
+    });
+  } catch {
+    return Response.error();
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_VERSION)
-      .then((cache) => Promise.all(CORE.map((url) => cache.add(url).catch(() => undefined))))
+      .then((cache) =>
+        Promise.all([
+          refreshOfflinePage(cache),
+          ...CORE_PUBLIC.map((url) => cache.add(url).catch(() => undefined)),
+        ]),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -58,9 +109,13 @@ self.addEventListener('fetch', (event) => {
   // Page navigations: network only. Offline gets a static notice, never a
   // saved copy of a signed-in page.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()),
-    );
+    event.respondWith(fetch(request).catch(() => offlineNotice()));
+    return;
+  }
+
+  // Never store or serve the offline notice as a normal asset request.
+  if (url.pathname === OFFLINE_URL) {
+    event.respondWith(offlineNotice());
     return;
   }
 

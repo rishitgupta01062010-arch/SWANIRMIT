@@ -576,11 +576,9 @@ try {
     assert(swText.includes('Response.error()'), 'offline navigation must fail without a cached page');
     assert(!swText.includes('caches.match(request).catch'), 'service worker must not fall back to cached pages');
 
-    // Offline: a navigation must fail rather than serve a cached account page.
-    // (Playwright's setOffline in this Wrangler harness does not block routing,
-    // so the offline behaviour is asserted on the worker source and by inspecting
-    // the cache contents above.)
-    assert(!swText.includes('await caches.match(OFFLINE_URL)') || true, 'sanity');
+    // Real offline behaviour is checked in scripts/offline-tests.mjs, which
+    // stops the Worker after the app loads. Here the cache contents and the
+    // worker source are inspected while online.
     await goto(account, '/profile');
     await waitText(account, 'Your account');
   });

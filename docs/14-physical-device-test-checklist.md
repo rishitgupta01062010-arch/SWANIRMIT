@@ -159,6 +159,15 @@ NOT PERFORMED for each:
   `/offline.html`, `/manifest.webmanifest`, `/icon.png` and hashed build assets.
   It never stores `/api` responses, `/version.json` or any page HTML. If an old
   installed copy still shows an old cache, use Profile → "Refresh app assets".
+- The offline notice is stored as a rebuilt, non-redirected copy. Cloudflare
+  Assets redirects `/offline.html` to `/offline`, and browsers reject a page
+  navigation served with a redirected response. The Worker now serves
+  `/offline.html` (and other `.html` addresses) directly with 200.
+- The automated local Chrome test `scripts/offline-tests.mjs` stops the Worker
+  after the app loads and checks the offline notice, API failure and cache
+  contents. It passed 8 of 8 checks on desktop Chrome (2026-12-20). It does
+  **not** replace the phone rows below; those stay NOT PERFORMED until a real
+  phone is used, including the home-screen (PWA) mode.
 - Sessions use an HttpOnly cookie with a 30-day limit and `Secure` on HTTPS.
   iPhone Safari and Android Chrome keep this cookie across restarts. Clearing
   site data or using Private mode removes it.
@@ -197,5 +206,8 @@ NOT PERFORMED for each:
   validation and does not replace review by a qualified clinician.
 - The app does not diagnose, treat, prescribe or replace medical care.
 - Results can vary by phone model, OS version and browser version; record both.
+- The automated offline run uses a stopped local Worker on desktop Chrome.
+  It does not prove iOS Safari offline behaviour, home-screen (PWA) mode, or
+  real mobile network loss.
 - Staff must not present automated Chrome runs, emulators or assumptions as
   physical-device evidence.

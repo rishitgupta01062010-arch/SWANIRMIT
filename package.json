@@ -50,6 +50,7 @@
     "test:journeys": "node scripts/journey-tests.mjs",
     "test:api": "node server-tests/run-api-tests.mjs",
     "test:browser": "node scripts/browser-tests.mjs",
+    "test:offline": "node scripts/offline-tests.mjs",
     "test": "npm run test:engine && npm run test:state && npm run test:matrix && npm run test:journeys"
   },
   "private": true
